@@ -1,7 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ExampleMetadata, ExampleCode, getOrLoadExampleCode } from '../../examples';
 import { WebCPPPlayer } from '../WebCPPPlayer';
-import { Play, Square, Maximize2, Tag, Code } from 'lucide-react';
+import { Play, Square, Maximize2, Tag, Code, Terminal } from 'lucide-react';
+import {
+  ShowcasePreview,
+  getCachedShowcasePreview,
+  requestShowcasePreview,
+} from './previewEngine';
 
 export interface ProjectCardProps {
   project: ExampleMetadata | ExampleCode;
@@ -18,13 +23,40 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
   onDeactivate,
   onOpenTheater,
 }) => {
+  const cardRef = useRef<HTMLDivElement | null>(null);
   const [isHovered, setIsHovered] = useState(false);
+  const [inView, setInView] = useState(false);
   const [code, setCode] = useState<string | undefined>(
     'code' in project ? project.code : undefined
   );
+  const [preview, setPreview] = useState<ShowcasePreview | undefined>(() =>
+    getCachedShowcasePreview(project.id)
+  );
 
+  // 视口可见检测：进入可视区域附近再按需生成真实预览图，兼顾首屏速度与内存
   useEffect(() => {
-    if (isActive && !code) {
+    if (preview || inView) return;
+    const el = cardRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return;
+    }
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setInView(true);
+          obs.disconnect();
+        }
+      },
+      { rootMargin: '220px' }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [preview, inView]);
+
+  // 进入视口或点击播放时按需拉取源码
+  useEffect(() => {
+    if ((isActive || inView) && !code) {
       let cancelled = false;
       getOrLoadExampleCode(project).then((loaded) => {
         if (!cancelled) {
@@ -35,10 +67,27 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
         cancelled = true;
       };
     }
-  }, [isActive, code, project]);
+  }, [isActive, inView, code, project]);
+
+  // 源码就绪后自动在后台 Worker 快速生成真实画布/终端缩略图并缓存
+  useEffect(() => {
+    if (!inView || !code || preview) return;
+    let cancelled = false;
+    requestShowcasePreview(project.id, code, project.defaultInput).then((res) => {
+      if (!cancelled) {
+        setPreview(res);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [inView, code, preview, project.id, project.defaultInput]);
 
   return (
-    <div className="group flex flex-col bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300">
+    <div
+      ref={cardRef}
+      className="group flex flex-col bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300"
+    >
       {/* 顶部/预览渲染窗口 */}
       <div
         onMouseEnter={() => setIsHovered(true)}
@@ -55,6 +104,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
             {code ? (
               <WebCPPPlayer
                 code={code}
+                defaultInput={project.defaultInput}
                 autoRun={true}
                 showControls={false}
                 hideCanvasHeader={true}
@@ -80,33 +130,66 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
             )}
           </div>
         ) : (
-          /* 静止封面态：图片中央只保留一个核心播放按钮，点击即可运行 */
+          /* 静止封面态：展示真实渲染的作品预览图（画布快照或控制台输出卡片） */
           <div
             onClick={onActivate}
             title="点击播放动画"
-            className="relative w-full h-full flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 cursor-pointer group/thumb"
+            className="relative w-full h-full flex items-center justify-center bg-slate-950 cursor-pointer group/thumb overflow-hidden"
           >
-            {/* 几何背景底纹 */}
-            <div className="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px] opacity-40" />
+            {preview?.kind === 'canvas' && preview.dataUrl ? (
+              <img
+                src={preview.dataUrl}
+                alt={project.title}
+                className="w-full h-full object-contain bg-slate-950 transition-transform duration-300 group-hover/thumb:scale-[1.03]"
+                draggable={false}
+              />
+            ) : preview?.kind === 'console' ? (
+              <div className="w-full h-full bg-slate-950 p-3 pt-8 flex flex-col justify-start overflow-hidden">
+                <div className="flex items-center space-x-1.5 text-[10px] text-emerald-400/80 font-mono mb-1.5">
+                  <Terminal className="w-3 h-3" />
+                  <span>控制台实时输出预览</span>
+                </div>
+                <pre className="text-[10px] leading-relaxed font-mono text-slate-300/90 whitespace-pre-wrap break-all overflow-hidden">
+                  {(preview.lines || []).join('\n')}
+                </pre>
+              </div>
+            ) : (
+              /* 生成预览中的轻量脉冲占位 */
+              <div className="absolute inset-0 bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 flex items-center justify-center">
+                <div className="absolute inset-0 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px] opacity-40 animate-pulse" />
+              </div>
+            )}
 
-            {/* 图片中央唯一的核心播放按钮 */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onActivate();
-              }}
-              title="播放作品"
-              className="relative z-20 w-14 h-14 rounded-full bg-emerald-600/90 hover:bg-emerald-500 text-white flex items-center justify-center shadow-xl shadow-emerald-950/60 group-hover/thumb:scale-110 active:scale-95 transition-all duration-200 border border-emerald-400/30"
+            {/* 悬浮或无图时显现的播放按钮（有真实预览图时默认轻量半透明，悬停凸显） */}
+            <div
+              className={`absolute inset-0 z-10 flex items-center justify-center transition-all duration-200 ${
+                preview
+                  ? 'bg-slate-950/0 group-hover/thumb:bg-slate-950/35'
+                  : 'bg-transparent'
+              }`}
             >
-              <Play className="w-6 h-6 fill-white ml-0.5" />
-            </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onActivate();
+                }}
+                title="播放作品"
+                className={`w-12 h-12 rounded-full bg-emerald-600/90 hover:bg-emerald-500 text-white flex items-center justify-center shadow-xl shadow-emerald-950/60 border border-emerald-400/40 transition-all duration-200 ${
+                  preview
+                    ? 'opacity-75 scale-90 group-hover/thumb:opacity-100 group-hover/thumb:scale-105'
+                    : 'opacity-100 scale-100 group-hover/thumb:scale-110'
+                }`}
+              >
+                <Play className="w-5 h-5 fill-white ml-0.5" />
+              </button>
+            </div>
           </div>
         )}
 
         {/* 左上角轻量分类标签 */}
         <div className="absolute top-2.5 left-2.5 z-20 pointer-events-none">
-          <span className="flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-900/80 backdrop-blur border border-slate-700/60 text-emerald-400 shadow-sm">
+          <span className="flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-900/85 backdrop-blur border border-slate-700/60 text-emerald-400 shadow-sm">
             <Tag className="w-2.5 h-2.5" />
             <span>{project.category}</span>
           </span>

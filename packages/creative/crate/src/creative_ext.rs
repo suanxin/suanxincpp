@@ -218,6 +218,35 @@ impl CreativeExtension {
         self.maybe_speed_delay(vm);
     }
 
+    fn emit_rotated_ellipse(
+        &self,
+        vm: &mut VirtualMachine,
+        cx: f64,
+        cy: f64,
+        rx: f64,
+        ry: f64,
+    ) {
+        let heading = self.canvas.turtle.heading;
+        if heading.abs() < 1e-3 {
+            Self::emit_host_cmd(vm, "ellipse", vec![cx, cy, rx, ry], String::new());
+            return;
+        }
+        // 旋转椭圆按海龟朝向采样为平滑多边形（Y 轴屏幕向下，故角度取 -heading）
+        let steps = 40usize;
+        let rot = (-heading).to_radians();
+        let cos_r = rot.cos();
+        let sin_r = rot.sin();
+        let mut pts = Vec::with_capacity(steps * 2);
+        for i in 0..steps {
+            let theta = (i as f64) * std::f64::consts::TAU / (steps as f64);
+            let lx = rx * theta.cos();
+            let ly = ry * theta.sin();
+            pts.push(cx + lx * cos_r - ly * sin_r);
+            pts.push(cy + lx * sin_r + ly * cos_r);
+        }
+        Self::emit_host_cmd(vm, "polygon", pts, String::new());
+    }
+
     pub fn dispatch_creative_builtin(
         &mut self,
         vm: &mut VirtualMachine,
@@ -236,7 +265,7 @@ impl CreativeExtension {
 
         match name {
             // ── 1. 画布、坐标与图层 ──
-            "canvas" if vals.len() >= 2 => {
+            "canvas" | "createCanvas" | "screensize" if vals.len() >= 2 => {
                 let w = vals[0].to_f64().max(1.0);
                 let h = vals[1].to_f64().max(1.0);
                 let old_cx = self.canvas.canvas_width as f64 / 2.0;
@@ -257,12 +286,12 @@ impl CreativeExtension {
                 self.emit_turtle_state(vm);
                 Ok(Some(chain_or_void()))
             }
-            "bg" if !vals.is_empty() => {
+            "bg" | "background" | "bgcolor" if !vals.is_empty() => {
                 let (r, g, b, a, css) = parse_rgba_color(vals);
                 Self::emit_host_cmd(vm, "bg", vec![r, g, b, a], css);
                 Ok(Some(chain_or_void()))
             }
-            "coord" => {
+            "coord" | "coordMode" => {
                 let w = self.canvas.canvas_width as f64;
                 let h = self.canvas.canvas_height as f64;
                 match vals.len() {
@@ -306,7 +335,7 @@ impl CreativeExtension {
                 }
                 Ok(Some(chain_or_void()))
             }
-            "layer" if !vals.is_empty() => {
+            "layer" | "addLayer" | "setLayer" | "setLayerZIndex" | "cav" if !vals.is_empty() => {
                 let id = vals[0].to_i64() as i32;
                 self.canvas.turtle.drawing_layer = id;
                 if vals.len() >= 2 {
@@ -317,7 +346,12 @@ impl CreativeExtension {
                 }
                 Ok(Some(chain_or_void()))
             }
-            "clear" => {
+            "setTurtleLayer" if !vals.is_empty() => {
+                self.canvas.turtle.turtle_layer = vals[0].to_i64() as i32;
+                self.emit_turtle_state(vm);
+                Ok(Some(chain_or_void()))
+            }
+            "clear" | "clearAll" => {
                 if vals.is_empty() {
                     Self::emit_host_cmd(vm, "clear", vec![], String::new());
                 } else {
@@ -326,13 +360,46 @@ impl CreativeExtension {
                 }
                 Ok(Some(chain_or_void()))
             }
+            "clearLayer" if !vals.is_empty() => {
+                let id = vals[0].to_i64() as f64;
+                Self::emit_host_cmd(vm, "clear", vec![id], String::new());
+                Ok(Some(chain_or_void()))
+            }
+            "cls" | "clsRec" => {
+                let id = self.canvas.turtle.drawing_layer as f64;
+                Self::emit_host_cmd(vm, "clear", vec![id], String::new());
+                Ok(Some(chain_or_void()))
+            }
 
             // ── 2. 颜色与笔触 ──
-            "color" if !vals.is_empty() => {
+            "color" | "pencolor" if !vals.is_empty() => {
                 let (r, g, b, a, css) = parse_rgba_color(vals);
                 Self::emit_host_cmd(vm, "color", vec![r, g, b, a], css);
                 Ok(Some(chain_or_void()))
             }
+            "c" if !vals.is_empty() => {
+                let (r, g, b, a, css) = self.canvas.resolve_goc_color(&vals[0]);
+                Self::emit_host_cmd(vm, "color", vec![r, g, b, a], css);
+                Ok(Some(chain_or_void()))
+            }
+            "rgb" if vals.len() >= 3 => {
+                let r = vals[0].to_f64().clamp(0.0, 255.0);
+                let g = vals[1].to_f64().clamp(0.0, 255.0);
+                let b = vals[2].to_f64().clamp(0.0, 255.0);
+                self.canvas.custom_rgb = (r, g, b);
+                Self::emit_host_cmd(vm, "color", vec![r, g, b, self.canvas.alpha], String::new());
+                Ok(Some(chain_or_void()))
+            }
+            "alp" if !vals.is_empty() => {
+                let raw = vals[0].to_f64();
+                self.canvas.alpha = if raw > 1.0 {
+                    (raw / 255.0).clamp(0.0, 1.0)
+                } else {
+                    raw.clamp(0.0, 1.0)
+                };
+                Ok(Some(chain_or_void()))
+            }
+            "font" => Ok(Some(chain_or_void())),
             "stroke" if !vals.is_empty() => {
                 let (r, g, b, a, css) = parse_rgba_color(vals);
                 Self::emit_host_cmd(vm, "stroke", vec![r, g, b, a], css);
@@ -354,13 +421,19 @@ impl CreativeExtension {
                 Self::emit_host_cmd(vm, "noFill", vec![], String::new());
                 Ok(Some(chain_or_void()))
             }
-            "width" if !vals.is_empty() => {
+            "width" | "strokeWeight" | "pensize" | "size" if !vals.is_empty() => {
                 let w = vals[0].to_f64().max(0.0);
                 Self::emit_host_cmd(vm, "width", vec![w], String::new());
                 Ok(Some(chain_or_void()))
             }
 
             // ── 3. 基础图形与文字 ──
+            "point" if vals.len() >= 2 => {
+                let sx = self.canvas.to_screen_x(vals[0].to_f64());
+                let sy = self.canvas.to_screen_y(vals[1].to_f64());
+                Self::emit_host_cmd(vm, "dot", vec![sx, sy, 1.5], String::new());
+                Ok(Some(chain_or_void()))
+            }
             "dot" => {
                 let (sx, sy, r) = match vals.len() {
                     0 => (self.canvas.turtle.x, self.canvas.turtle.y, 4.0),
@@ -444,7 +517,7 @@ impl CreativeExtension {
                 );
                 Ok(Some(chain_or_void()))
             }
-            "bezier" if vals.len() >= 6 => {
+            "bezier" | "quadraticBezier" if vals.len() >= 6 => {
                 if vals.len() >= 8 {
                     let x1 = self.canvas.to_screen_x(vals[0].to_f64());
                     let y1 = self.canvas.to_screen_y(vals[1].to_f64());
@@ -477,11 +550,25 @@ impl CreativeExtension {
                 self.canvas.turtle.fill_polygon.push([sx, sy]);
                 Ok(Some(chain_or_void()))
             }
-            "text" if !vals.is_empty() => {
+            "text" | "write" if !vals.is_empty() => {
                 let content = match &vals[0] {
                     Value::String(s) => s.clone(),
                     v => v.format_for_stdout(),
                 };
+                if is_turtle_chain {
+                    let sx = self.canvas.turtle.x;
+                    let sy = self.canvas.turtle.y;
+                    if let Some(col_val) = vals.get(1) {
+                        let (r, g, b, a, css) = self.canvas.resolve_goc_color(col_val);
+                        Self::emit_host_cmd(vm, "fill", vec![r, g, b, a], css);
+                    }
+                    let size = vals
+                        .get(2)
+                        .map(|v| v.to_f64().max(8.0))
+                        .unwrap_or(16.0);
+                    Self::emit_host_cmd(vm, "text", vec![sx, sy, size], content);
+                    return Ok(Some(chain_or_void()));
+                }
                 let (sx, sy, size) = match vals.len() {
                     1 => (self.canvas.turtle.x, self.canvas.turtle.y, 16.0),
                     2 => (
@@ -504,6 +591,159 @@ impl CreativeExtension {
                 Ok(Some(chain_or_void()))
             }
 
+            // ── 3.5 GoC 风格居中图元（以海龟当前坐标为中心） ──
+            "o" if !vals.is_empty() => {
+                let radius = vals[0].to_f64().abs();
+                if let Some(col_val) = vals.get(1) {
+                    let (r, g, b, a, css) = self.canvas.resolve_goc_color(col_val);
+                    Self::emit_host_cmd(vm, "stroke", vec![r, g, b, a], css);
+                }
+                Self::emit_host_cmd(vm, "noFill", vec![], String::new());
+                Self::emit_host_cmd(
+                    vm,
+                    "circle",
+                    vec![self.canvas.turtle.x, self.canvas.turtle.y, radius],
+                    String::new(),
+                );
+                Ok(Some(chain_or_void()))
+            }
+            "oo" if !vals.is_empty() => {
+                let radius = vals[0].to_f64().abs();
+                let mut restore_color: Option<(f64, f64, f64, f64, String)> = None;
+                if let Some(col_val) = vals.get(1) {
+                    let c = self.canvas.resolve_goc_color(col_val);
+                    Self::emit_host_cmd(vm, "fill", vec![c.0, c.1, c.2, c.3], c.4.clone());
+                    restore_color = Some(c);
+                }
+                Self::emit_host_cmd(vm, "noStroke", vec![], String::new());
+                Self::emit_host_cmd(
+                    vm,
+                    "circle",
+                    vec![self.canvas.turtle.x, self.canvas.turtle.y, radius],
+                    String::new(),
+                );
+                if let Some(c) = restore_color {
+                    Self::emit_host_cmd(vm, "stroke", vec![c.0, c.1, c.2, c.3], c.4);
+                }
+                Ok(Some(chain_or_void()))
+            }
+            "r" if vals.len() >= 2 => {
+                let rw = vals[0].to_f64().abs();
+                let rh = vals[1].to_f64().abs();
+                if let Some(col_val) = vals.get(2) {
+                    let (r, g, b, a, css) = self.canvas.resolve_goc_color(col_val);
+                    Self::emit_host_cmd(vm, "stroke", vec![r, g, b, a], css);
+                }
+                Self::emit_host_cmd(vm, "noFill", vec![], String::new());
+                Self::emit_host_cmd(
+                    vm,
+                    "rect",
+                    vec![
+                        self.canvas.turtle.x - rw / 2.0,
+                        self.canvas.turtle.y - rh / 2.0,
+                        rw,
+                        rh,
+                    ],
+                    String::new(),
+                );
+                Ok(Some(chain_or_void()))
+            }
+            "rr" if vals.len() >= 2 => {
+                let rw = vals[0].to_f64().abs();
+                let rh = vals[1].to_f64().abs();
+                let mut restore_color: Option<(f64, f64, f64, f64, String)> = None;
+                if let Some(col_val) = vals.get(2) {
+                    let c = self.canvas.resolve_goc_color(col_val);
+                    Self::emit_host_cmd(vm, "fill", vec![c.0, c.1, c.2, c.3], c.4.clone());
+                    restore_color = Some(c);
+                }
+                Self::emit_host_cmd(vm, "noStroke", vec![], String::new());
+                Self::emit_host_cmd(
+                    vm,
+                    "rect",
+                    vec![
+                        self.canvas.turtle.x - rw / 2.0,
+                        self.canvas.turtle.y - rh / 2.0,
+                        rw,
+                        rh,
+                    ],
+                    String::new(),
+                );
+                if let Some(c) = restore_color {
+                    Self::emit_host_cmd(vm, "stroke", vec![c.0, c.1, c.2, c.3], c.4);
+                }
+                Ok(Some(chain_or_void()))
+            }
+            "e" if vals.len() >= 2 => {
+                let rx = vals[0].to_f64().abs();
+                let ry = vals[1].to_f64().abs();
+                if let Some(col_val) = vals.get(2) {
+                    let (r, g, b, a, css) = self.canvas.resolve_goc_color(col_val);
+                    Self::emit_host_cmd(vm, "stroke", vec![r, g, b, a], css);
+                }
+                Self::emit_host_cmd(vm, "noFill", vec![], String::new());
+                self.emit_rotated_ellipse(vm, self.canvas.turtle.x, self.canvas.turtle.y, rx, ry);
+                Ok(Some(chain_or_void()))
+            }
+            "ee" if vals.len() >= 2 => {
+                let rx = vals[0].to_f64().abs();
+                let ry = vals[1].to_f64().abs();
+                let mut restore_color: Option<(f64, f64, f64, f64, String)> = None;
+                if let Some(col_val) = vals.get(2) {
+                    let c = self.canvas.resolve_goc_color(col_val);
+                    Self::emit_host_cmd(vm, "fill", vec![c.0, c.1, c.2, c.3], c.4.clone());
+                    restore_color = Some(c);
+                }
+                Self::emit_host_cmd(vm, "noStroke", vec![], String::new());
+                self.emit_rotated_ellipse(vm, self.canvas.turtle.x, self.canvas.turtle.y, rx, ry);
+                if let Some(c) = restore_color {
+                    Self::emit_host_cmd(vm, "stroke", vec![c.0, c.1, c.2, c.3], c.4);
+                }
+                Ok(Some(chain_or_void()))
+            }
+            "a" if vals.len() >= 2 => {
+                let radius = vals[0].to_f64().abs();
+                let sweep = vals[1].to_f64();
+                if let Some(col_val) = vals.get(2) {
+                    let (r, g, b, a, css) = self.canvas.resolve_goc_color(col_val);
+                    Self::emit_host_cmd(vm, "stroke", vec![r, g, b, a], css);
+                }
+                Self::emit_host_cmd(vm, "noFill", vec![], String::new());
+                let start = -self.canvas.turtle.heading;
+                Self::emit_host_cmd(
+                    vm,
+                    "arc",
+                    vec![self.canvas.turtle.x, self.canvas.turtle.y, radius, start, -sweep],
+                    String::new(),
+                );
+                Ok(Some(chain_or_void()))
+            }
+            "aa" if vals.len() >= 2 => {
+                let radius = vals[0].to_f64().abs();
+                let sweep = vals[1].to_f64();
+                // 3 参数为 aa(r, angle, color)，4 参数为 aa(r, angle, steps, color)
+                let col_opt = if vals.len() >= 4 { vals.get(3) } else { vals.get(2) };
+                let mut restore_color: Option<(f64, f64, f64, f64, String)> = None;
+                if let Some(col_val) = col_opt {
+                    let c = self.canvas.resolve_goc_color(col_val);
+                    Self::emit_host_cmd(vm, "fill", vec![c.0, c.1, c.2, c.3], c.4.clone());
+                    restore_color = Some(c);
+                }
+                Self::emit_host_cmd(vm, "noStroke", vec![], String::new());
+                let start = -self.canvas.turtle.heading;
+                Self::emit_host_cmd(
+                    vm,
+                    "arc",
+                    vec![self.canvas.turtle.x, self.canvas.turtle.y, radius, start, -sweep],
+                    String::new(),
+                );
+                if let Some(c) = restore_color {
+                    Self::emit_host_cmd(vm, "stroke", vec![c.0, c.1, c.2, c.3], c.4);
+                }
+                Ok(Some(chain_or_void()))
+            }
+            "picL" | "pic" | "soundL" | "sound" | "done" => Ok(Some(chain_or_void())),
+
             // ── 4. 海龟运动与显隐 ──
             "fd" | "forward" if !vals.is_empty() => {
                 let d = vals[0].to_f64();
@@ -525,11 +765,11 @@ impl CreativeExtension {
                 self.turtle_turn_delta(vm, -deg);
                 Ok(Some(chain_or_void()))
             }
-            "pu" | "penUp" => {
+            "pu" | "penUp" | "penup" | "up" => {
                 self.canvas.turtle.is_down = false;
                 Ok(Some(chain_or_void()))
             }
-            "pd" | "penDown" => {
+            "pd" | "penDown" | "pendown" | "down" => {
                 self.canvas.turtle.is_down = true;
                 Ok(Some(chain_or_void()))
             }
@@ -539,7 +779,26 @@ impl CreativeExtension {
                 self.turtle_move_to_screen(vm, sx, sy);
                 Ok(Some(chain_or_void()))
             }
-            "face" | "seth" if !vals.is_empty() => {
+            "moveTo" if vals.len() >= 2 => {
+                // GoC moveTo: 瞬移到目标坐标且不留笔迹
+                let sx = self.canvas.to_screen_x(vals[0].to_f64());
+                let sy = self.canvas.to_screen_y(vals[1].to_f64());
+                self.canvas.turtle.x = sx;
+                self.canvas.turtle.y = sy;
+                self.emit_turtle_state(vm);
+                Ok(Some(chain_or_void()))
+            }
+            "lineTo" if vals.len() >= 2 => {
+                // GoC lineTo: 从当前位置画直线到目标坐标
+                let sx = self.canvas.to_screen_x(vals[0].to_f64());
+                let sy = self.canvas.to_screen_y(vals[1].to_f64());
+                let prev_down = self.canvas.turtle.is_down;
+                self.canvas.turtle.is_down = true;
+                self.turtle_move_to_screen(vm, sx, sy);
+                self.canvas.turtle.is_down = prev_down;
+                Ok(Some(chain_or_void()))
+            }
+            "face" | "seth" | "setheading" if !vals.is_empty() => {
                 let target = vals[0].to_f64();
                 let delta = target - self.canvas.turtle.heading;
                 self.canvas.turtle.heading = ((target % 360.0) + 360.0) % 360.0;
@@ -573,12 +832,12 @@ impl CreativeExtension {
                 }
                 Ok(Some(chain_or_void()))
             }
-            "show" => {
+            "show" | "showturtle" => {
                 self.canvas.turtle.visible = true;
                 self.emit_turtle_state(vm);
                 Ok(Some(chain_or_void()))
             }
-            "hide" => {
+            "hide" | "hideturtle" => {
                 self.canvas.turtle.visible = false;
                 self.emit_turtle_state(vm);
                 Ok(Some(chain_or_void()))
@@ -590,9 +849,19 @@ impl CreativeExtension {
             }
 
             // ── 5. 动画节拍 ──
-            "delay" | "wait" => {
+            "delay" => {
                 let ms = if !vals.is_empty() {
                     vals[0].to_f64().max(0.0).round() as u32
+                } else {
+                    0
+                };
+                Self::host_sleep_ms(vm, ms);
+                Ok(Some(chain_or_void()))
+            }
+            "wait" => {
+                let ms = if !vals.is_empty() {
+                    let sec = vals[0].to_f64().max(0.0);
+                    (sec * 1000.0).round().min(60_000.0) as u32
                 } else {
                     0
                 };
@@ -605,11 +874,11 @@ impl CreativeExtension {
             }
 
             // ── 6. 查询指令（有返回值，统一 get / is 前缀） ──
-            "getX" => {
+            "getX" | "xcor" => {
                 let ux = self.canvas.from_screen_x(self.canvas.turtle.x);
                 Ok(Some(Value::Double(ux)))
             }
-            "getY" => {
+            "getY" | "ycor" => {
                 let uy = self.canvas.from_screen_y(self.canvas.turtle.y);
                 Ok(Some(Value::Double(uy)))
             }
@@ -993,13 +1262,18 @@ impl VmExtension for CreativeExtension {
         ExtensionHints {
             headers: &["turtle.h", "turtle", "creative.h", "creative", "graphics.h", "graphics"],
             keywords: &[
-                "canvas", "bg", "coord", "layer", "noStroke", "noFill", "bezier", "vertex", "fd",
-                "forward", "bk", "backward", "lt", "left", "rt", "right", "pu", "penUp", "pd",
-                "penDown", "goto", "face", "seth", "home", "bf", "beginFill", "ef", "endFill",
-                "show", "hide", "speed", "frame", "getFace", "getTime", "getMX", "getMY",
+                "canvas", "createCanvas", "screensize", "bg", "background", "bgcolor",
+                "coord", "coordMode", "layer", "addLayer", "setLayer", "clearLayer", "clearAll",
+                "setTurtleLayer", "cav", "noStroke", "noFill", "bezier", "quadraticBezier",
+                "vertex", "fd", "forward", "bk", "backward", "lt", "left", "rt", "right",
+                "pu", "penUp", "penup", "up", "pd", "penDown", "pendown", "down",
+                "goto", "moveTo", "lineTo", "face", "seth", "setheading", "home",
+                "bf", "beginFill", "ef", "endFill", "show", "showturtle", "hide", "hideturtle",
+                "speed", "frame", "getFace", "getTime", "getMX", "getMY",
                 "getMouseX", "getMouseY", "isPress", "isMouseDown", "isClick", "isKey", "getKey",
-                "circle", "arc", "ellipse", "rect", "line", "text", "dot", "delay", "wait",
-                "width", "color", "stroke", "fill",
+                "xcor", "ycor", "circle", "arc", "ellipse", "rect", "line", "point", "text",
+                "write", "dot", "delay", "wait", "width", "strokeWeight", "pensize", "pencolor",
+                "color", "stroke", "fill", "oo", "rr", "ee", "aa",
             ],
             object_tags: &["t", "music", "mu", "image", "img"],
             type_names: &["turtle", "pen"],
@@ -1015,7 +1289,7 @@ impl VmExtension for CreativeExtension {
 
     fn resolve_identifier(&self, name: &str) -> Option<Value> {
         match name {
-            "CENTER" => Some(Value::Int(0)),
+            "CENTER" | "CARTESIAN" => Some(Value::Int(0)),
             "SCREEN" => Some(Value::Int(1)),
             "t" => Some(Value::String("__turtle_obj__".to_string())),
             "music" | "mu" => Some(Value::String("__music_obj__".to_string())),

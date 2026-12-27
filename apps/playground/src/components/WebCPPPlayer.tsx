@@ -6,6 +6,7 @@ import { Terminal as TermIcon, ChevronUp, ChevronDown, AlertCircle } from 'lucid
 
 export interface WebCPPPlayerProps {
   code?: string;
+  defaultInput?: string;
   engine?: WebCPPEngine;
   autoRun?: boolean;
   width?: number;
@@ -25,6 +26,7 @@ export type SuanxinCPPPlayerProps = WebCPPPlayerProps;
 
 export const WebCPPPlayer: React.FC<WebCPPPlayerProps> = ({
   code,
+  defaultInput,
   engine: externalEngine,
   autoRun = false,
   width = 600,
@@ -42,6 +44,7 @@ export const WebCPPPlayer: React.FC<WebCPPPlayerProps> = ({
   // 若未传入外部 engine，则内部自动创建专属引擎实例
   const internalEngine = useWebCPPEngine({
     initialCode: code || '',
+    defaultInput,
     autoRun,
     wasmUrl,
     workerFactory,

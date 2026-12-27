@@ -210,6 +210,7 @@ export const WebCPPShowcase: React.FC<WebCPPShowcaseProps> = ({
                   <div className="w-full h-full">
                     <WebCPPPlayer
                       code={theaterCode}
+                      defaultInput={theaterProject.defaultInput}
                       autoRun={true}
                       controlsVariant="inline"
                       showControls={true}

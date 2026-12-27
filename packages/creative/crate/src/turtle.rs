@@ -87,6 +87,8 @@ pub struct CanvasState {
     pub canvas_height: i32,
     pub turtle_speed: i32,
     pub music_bpm: f64,
+    pub custom_rgb: (f64, f64, f64),
+    pub alpha: f64,
 }
 
 impl Default for CanvasState {
@@ -98,6 +100,8 @@ impl Default for CanvasState {
             canvas_height: 380,
             turtle_speed: 10,
             music_bpm: 120.0,
+            custom_rgb: (255.0, 255.0, 255.0),
+            alpha: 1.0,
         }
     }
 }
@@ -121,6 +125,33 @@ impl CanvasState {
 
     pub fn from_screen_y(&self, screen_y: f64) -> f64 {
         self.coord.from_screen_y(screen_y)
+    }
+
+    /// 解析 GoC 调色板索引（0~15 预设，16 使用 t.rgb 自定义色）或颜色字符串，附带当前透明度 alpha
+    pub fn resolve_goc_color(&self, val: &Value) -> (f64, f64, f64, f64, String) {
+        let a = self.alpha.clamp(0.0, 1.0);
+        match val {
+            Value::String(s) => {
+                let trimmed = s.trim();
+                let (r, g, b) = parse_color_string(trimmed);
+                let css = if a < 0.999 {
+                    String::new()
+                } else {
+                    trimmed.to_string()
+                };
+                (r as f64, g as f64, b as f64, a, css)
+            }
+            _ => {
+                let idx = val.to_i64() as i32;
+                if idx == 16 {
+                    let (r, g, b) = self.custom_rgb;
+                    (r, g, b, a, String::new())
+                } else {
+                    let (r, g, b) = turtle_color_index_to_rgb(idx.rem_euclid(16));
+                    (r as f64, g as f64, b as f64, a, String::new())
+                }
+            }
+        }
     }
 }
 
