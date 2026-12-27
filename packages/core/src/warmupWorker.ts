@@ -11,6 +11,8 @@
  */
 import EngineWorker from './worker/engine.worker.ts?worker&inline';
 import type { WorkerOutMessage } from './worker/types';
+// @ts-ignore - Vite ?url asset import resolved on main thread for inline blob workers
+import bundledCoreWasmUrl from './wasm/pkg/suanxincpp_core_bg.wasm?url';
 
 /**
  * Wasm 资源地址。
@@ -21,6 +23,36 @@ import type { WorkerOutMessage } from './worker/types';
  * 只有在宿主确实想外挂一份自己的 wasm 时，才给 useSuanxinCPPEngine 传 wasmUrl。
  */
 export const SUANXINCPP_WASM_URL = '';
+
+/**
+ * 在主线程解析 Core Wasm 的绝对 URL，避免 inline blob/data Worker 内
+ * `new URL('...wasm', import.meta.url)` 在相对 base（如 GitHub Pages 子路径）下抛出 Invalid URL。
+ */
+export function resolveCoreWasmUrl(explicitUrl?: string): string | undefined {
+  const candidates = [explicitUrl, SUANXINCPP_WASM_URL, bundledCoreWasmUrl];
+  for (const raw of candidates) {
+    if (typeof raw !== 'string') continue;
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    if (/^(https?:|data:|blob:|file:)/i.test(trimmed)) {
+      return trimmed;
+    }
+    if (
+      typeof window !== 'undefined' &&
+      window.location &&
+      typeof window.location.href === 'string' &&
+      !window.location.href.startsWith('blob:')
+    ) {
+      try {
+        return new URL(trimmed, window.location.href).href;
+      } catch {
+        // Fallback to raw trimmed string
+      }
+    }
+    return trimmed;
+  }
+  return undefined;
+}
 
 /** 预热 Worker 未被接管时的最长存活时间 */
 const WARM_IDLE_DISCARD_MS = 15000;
@@ -100,7 +132,7 @@ export function warmupSuanxinCPPWasm(): Promise<ArrayBuffer | null> {
 
       worker.postMessage({
         type: 'INIT',
-        wasmUrl: SUANXINCPP_WASM_URL,
+        wasmUrl: resolveCoreWasmUrl(SUANXINCPP_WASM_URL),
         mode: 'auto',
         interactive: true,
       });

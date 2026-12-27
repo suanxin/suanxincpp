@@ -1,6 +1,34 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { DrawCommand, CallStackFrame, WorkerOutMessage } from '../worker/types';
 import EngineWorker from '../worker/engine.worker.ts?worker&inline';
+// @ts-ignore - Vite ?url asset import resolved on main thread for inline blob workers
+import bundledCreativeWasmUrl from '../../../../packages/creative/src/wasm/pkg/suanxincpp_creative_bg.wasm?url';
+
+function resolvePlaygroundWasmUrl(explicitUrl?: string): string | undefined {
+  const candidates = [explicitUrl, bundledCreativeWasmUrl];
+  for (const raw of candidates) {
+    if (typeof raw !== 'string') continue;
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    if (/^(https?:|data:|blob:|file:)/i.test(trimmed)) {
+      return trimmed;
+    }
+    if (
+      typeof window !== 'undefined' &&
+      window.location &&
+      typeof window.location.href === 'string' &&
+      !window.location.href.startsWith('blob:')
+    ) {
+      try {
+        return new URL(trimmed, window.location.href).href;
+      } catch {
+        // Fallback to raw trimmed string
+      }
+    }
+    return trimmed;
+  }
+  return undefined;
+}
 
 export interface UseWebCPPEngineOptions {
   initialCode?: string;
@@ -334,14 +362,15 @@ export function useWebCPPEngine(options: UseWebCPPEngineOptions = {}): WebCPPEng
       }
     };
 
+    const resolvedWasmUrl = resolvePlaygroundWasmUrl(wasmUrl);
     if (typeof SharedArrayBuffer !== 'undefined') {
       const sab = new SharedArrayBuffer(4096);
       sharedBufferRef.current = sab;
       sharedInt32Ref.current = new Int32Array(sab);
       sharedUint8Ref.current = new Uint8Array(sab);
-      worker.postMessage({ type: 'INIT', sharedBuffer: sab, wasmUrl, mode: modeRef.current, interactive: interactiveRef.current, assets: assetsRef.current });
+      worker.postMessage({ type: 'INIT', sharedBuffer: sab, wasmUrl: resolvedWasmUrl, mode: modeRef.current, interactive: interactiveRef.current, assets: assetsRef.current });
     } else {
-      worker.postMessage({ type: 'INIT', wasmUrl, mode: modeRef.current, interactive: interactiveRef.current, assets: assetsRef.current });
+      worker.postMessage({ type: 'INIT', wasmUrl: resolvedWasmUrl, mode: modeRef.current, interactive: interactiveRef.current, assets: assetsRef.current });
     }
     return worker;
   }, [wasmUrl, workerFactory]);

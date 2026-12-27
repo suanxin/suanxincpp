@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { DrawCommand, CallStackFrame, WorkerOutMessage } from '../worker/types';
 import EngineWorker from '../worker/engine.worker.ts?worker&inline';
-import { takeWarmSuanxinCPPWorker, warmupSuanxinCPPWasm } from '../warmupWorker';
+import { resolveCoreWasmUrl, takeWarmSuanxinCPPWorker, warmupSuanxinCPPWasm } from '../warmupWorker';
 
 export interface UseWebCPPEngineOptions {
   initialCode?: string;
@@ -279,14 +279,15 @@ export function useWebCPPEngine(options: UseWebCPPEngineOptions = {}): WebCPPEng
       }
     };
 
+    const resolvedWasmUrl = resolveCoreWasmUrl(wasmUrl);
     if (typeof SharedArrayBuffer !== 'undefined') {
       const sab = new SharedArrayBuffer(4096);
       sharedBufferRef.current = sab;
       sharedInt32Ref.current = new Int32Array(sab);
       sharedUint8Ref.current = new Uint8Array(sab);
-      worker.postMessage({ type: 'INIT', sharedBuffer: sab, wasmUrl, mode: modeRef.current, interactive: interactiveRef.current });
+      worker.postMessage({ type: 'INIT', sharedBuffer: sab, wasmUrl: resolvedWasmUrl, mode: modeRef.current, interactive: interactiveRef.current });
     } else {
-      worker.postMessage({ type: 'INIT', wasmUrl, mode: modeRef.current, interactive: interactiveRef.current });
+      worker.postMessage({ type: 'INIT', wasmUrl: resolvedWasmUrl, mode: modeRef.current, interactive: interactiveRef.current });
     }
     return worker;
   }, [wasmUrl, workerFactory]);
