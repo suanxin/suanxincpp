@@ -1,0 +1,103 @@
+# SuanxinCPP (算心 C++)
+
+> **纯前端、零后端、高性能 WebAssembly C++ 解释执行、单步调试与创意几何可视化引擎。**  
+> 基于 Rust + WebAssembly + React + CodeMirror 6 构建，专为信奥普及（CSP-J/S、GESP）、少儿编程启蒙、交互式讲义与在线实验台量身定制。
+
+[English](./README.md) · [完整语言与集成手册 (MANUAL.md)](./MANUAL.md) · [四大交互组件规范](./docs/SUANXINCPP_INTERACTIVE_COMPONENTS.md) · [参与贡献](./CONTRIBUTING.md)
+
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
+[![CI](https://github.com/suanxin/suanxincpp/actions/workflows/ci.yml/badge.svg)](https://github.com/suanxin/suanxincpp/actions/workflows/ci.yml)
+
+---
+
+## 架构概览 (Architecture)
+
+本项目采用 `pnpm` + Rust Cargo Monorepo 架构，底层微内核（Rust/Wasm）与上层创意渲染（Canvas/React）彻底解耦：`packages/core/crate` 是纯 C++ 解释器，仅保留唯一的通用系统调用通道（`__host_syscall`）与扩展注入接口（`VmExtension`）；创意指令由 `packages/creative/crate` 以 Rust 扩展实现并注入该接口，前端按运行模式加载 `suanxincpp_core_bg.wasm` 或 `suanxincpp_creative_bg.wasm`。
+
+```text
+suanxincpp/
+├── Cargo.toml                    # Rust Workspace 配置 (Apache-2.0)
+├── pnpm-workspace.yaml           # pnpm Monorepo 工作区配置
+├── packages/
+│   ├── core/                     # @suanxin/cpp-core: 纯 C++ 解释执行与单步轨迹调试微内核
+│   │   ├── crate/                # Rust crate: suanxincpp-core (Lexer, Parser, VM, Trace, Wasm)
+│   │   └── src/                  # WebAssembly Worker 驱动、React Hook、全局槽位治理
+│   ├── creative/                 # @suanxin/cpp-creative: 创意图形渲染套件 (海龟绘图、几何图元、多图层、音频)
+│   │   ├── crate/                # Rust crate: suanxincpp-creative (实现 VmExtension)
+│   │   └── src/                  # Retina 离屏分层 Canvas 2D 渲染器、AudioEngine、播放器
+│   ├── helper/                   # @suanxin/cpp-helper: 教学互动四大组件套件 (CodeMirror 6)
+│   │   ├── src/SuanxinCPPBlock.tsx       # Markdown 围栏组件 (Demo / Lab / Challenge / Anim)
+│   │   ├── src/SuanxinCPPLabStage.tsx    # 双栏实验台 (CodeMirror 6 + 终端控制台 + 单步追踪)
+│   │   └── src/SuanxinCPPChallenge.tsx   # 随堂挑战与 OJ 级本地测试样例比对
+│   ├── cm-power-mode/            # @suanxin/cm-power-mode: 零 GC CodeMirror 6 视听心流扩展
+│   └── examples/                 # @suanxin/cpp-examples: 40+ 精选信奥算法与创意图形范例库
+├── apps/
+│   ├── playground/               # 独立可部署的在线实验台工具站 (Web IDE)
+│   └── docs/                     # 组件库在线使用手册与交互演练场
+└── scripts/
+    ├── build_wasm.mjs            # Rust 编译为 Wasm、-Oz wasm-opt 瘦身与 .br/.gz 预压缩
+    └── build_all.mjs             # 涵盖 Rust/Wasm 与前端全包的统一构建管线
+```
+
+---
+
+## 快速开始 (Getting Started)
+
+### 环境要求
+- **Node.js** `>= 20`、**pnpm** `>= 10`
+- **Rust** stable 工具链及 `wasm32-unknown-unknown` 目标（`rustup target add wasm32-unknown-unknown`）
+- **wasm-pack**（`cargo install wasm-pack`）
+
+### 1. 安装依赖
+```bash
+pnpm install
+```
+
+### 2. 构建整个工程（含 Rust Wasm 与所有子包/应用）
+```bash
+pnpm run build
+```
+
+流水线将自动依序完成：
+1. `Step 0`: 运行 `scripts/build_wasm.mjs` 编译 `suanxincpp-core` 与 `suanxincpp-creative`，执行 `wasm-opt -Oz` 瘦身并生成 `.br`/`.gz` 预压缩产物
+2. `Step 1~5`: 依次构建 `@suanxin/cpp-core`、`@suanxin/cpp-examples`、`@suanxin/cpp-creative`、`@suanxin/cpp-helper`、`@suanxin/cm-power-mode`
+3. `Step 6~7`: 构建 `apps/playground` 独立工具站与 `apps/docs` 组件文档站
+
+### 3. 运行测试与类型检查
+```bash
+pnpm test
+```
+
+### 4. 本地启动在线实验台与文档站
+```bash
+# 启动在线实验台 (Playground)
+pnpm run dev:playground
+
+# 启动组件文档站 (Docs)
+pnpm run dev:docs
+```
+
+---
+
+## 在线部署说明
+
+* **Cloudflare Pages（推荐，原生支持 `SharedArrayBuffer` 交互式 `cin`/`scanf`）**：
+  * 构建命令：`pnpm install --frozen-lockfile && pnpm run build`
+  * 输出目录：`apps/playground/dist`（或 `apps/docs/dist`）
+  * 两个应用已内置 `public/_headers`，自动配置 `Cross-Origin-Opener-Policy: same-origin` 与 `Cross-Origin-Embedder-Policy: require-corp`。
+* **GitHub Pages**：
+  * 仓库内已配置 [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml)，开启 Pages（Source 选择 GitHub Actions）即可自动将 Playground 部署至根路径、Docs 部署至 `/docs/`。
+
+---
+
+## 核心设计哲学 (Design Philosophy)
+
+1. **确定性高于一切**：C++ 代码的语法解析、变量作用域、函数递归、单步调试堆栈 100% 在 Wasm 内核中确定性执行，不依赖任何服务端容器。
+2. **微内核纯化与零侵入扩展**：Rust 核心仅保留 `__host_syscall` 与 `VmExtension`，海龟绘图、画笔、图层、音频均以扩展注入，底层内核免重新编译。
+3. **宿主零样式假设**：所有交互组件自带防御性行内布局与自洽样式表，在任意外部前端框架或无 Tailwind 环境中均可开箱即用。
+
+---
+
+## 开源协议 (License)
+
+本项目基于 **[Apache License 2.0](./LICENSE)** 开源发布。品牌与署名声明请参阅 [NOTICE](./NOTICE)。

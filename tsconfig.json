@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["DOM", "DOM.Iterable", "ES2022", "WebWorker"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "allowJs": true,
+    "jsx": "react-jsx",
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "strict": true,
+    "noImplicitAny": false,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    "paths": {
+      "@suanxin/cpp-core": ["./packages/core/src/index.ts"],
+      "@suanxin/cpp-creative": ["./packages/creative/src/index.ts"],
+      "@suanxin/cpp-helper": ["./packages/helper/src/index.ts"],
+      "@suanxin/cpp-examples": ["./packages/examples/src/index.ts"]
+    }
+  }
+}

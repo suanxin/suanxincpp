@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Rust Build Artifacts
+target/
+Cargo.lock
+
+# Build Output
+dist/
+*.tmp.wasm
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db

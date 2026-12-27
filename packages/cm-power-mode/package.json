@@ -1,0 +1,55 @@
+{
+  "name": "@suanxin/cm-power-mode",
+  "version": "1.0.0",
+  "description": "High-performance, zero-dependency, pure procedural sensory feedback extension for CodeMirror 6 (Mechanical audio, zero-GC particles, combos).",
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && vite build",
+    "type-check": "tsc --noEmit"
+  },
+  "keywords": [
+    "codemirror",
+    "codemirror-6",
+    "power-mode",
+    "particles",
+    "web-audio",
+    "suanxincpp"
+  ],
+  "author": "Suanxin Team",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/suanxin/suanxincpp.git",
+    "directory": "packages/cm-power-mode"
+  },
+  "homepage": "https://github.com/suanxin/suanxincpp#readme",
+  "bugs": {
+    "url": "https://github.com/suanxin/suanxincpp/issues"
+  },
+  "peerDependencies": {
+    "@codemirror/state": ">=6.0.0",
+    "@codemirror/view": ">=6.0.0"
+  },
+  "devDependencies": {
+    "@codemirror/state": "^6.5.3",
+    "@codemirror/view": "^6.39.9",
+    "typescript": "^5.6.3",
+    "vite": "^6.4.3"
+  }
+}

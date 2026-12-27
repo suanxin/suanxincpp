@@ -1,0 +1,28 @@
+[package]
+name = "suanxincpp-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Zero-dependency Rust/WebAssembly C++ subset interpreter with step-level debugging for education"
+readme = "README.md"
+keywords = ["cpp", "interpreter", "wasm", "webassembly", "education"]
+categories = ["compilers", "wasm", "development-tools::debugging"]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+step-trace = []
+
+[dependencies]
+wasm-bindgen = "0.2"
+serde = { version = "1.0", features = ["derive"] }
+serde-wasm-bindgen = "0.6"
+js-sys = "0.3"
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false

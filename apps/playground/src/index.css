@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-slate-950 text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+}
+
+/* 优雅且清晰可见的滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0f172a;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 4px;
+  border: 1px solid #1e293b;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* 交互控制台专用高对比度滚动条 */
+.terminal-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #475569 #090d16;
+}
+
+.terminal-scroll::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+.terminal-scroll::-webkit-scrollbar-track {
+  background: #090d16;
+}
+
+.terminal-scroll::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 4px;
+  border: 1px solid #1e293b;
+}
+
+.terminal-scroll::-webkit-scrollbar-thumb:hover {
+  background: #10b981;
+}
+
+/* 单步执行高亮行装饰 */
+.webcpp-active-line {
+  background-color: rgba(245, 158, 11, 0.22) !important;
+  border-left: 4px solid #f59e0b !important;
+}
+

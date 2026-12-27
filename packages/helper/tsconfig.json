@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "paths": {
+      "@suanxin/cpp-core": ["../core/dist/index.d.ts"],
+      "@suanxin/cpp-examples": ["../examples/dist/index.d.ts"]
+    }
+  },
+  "include": ["src/**/*"]
+}

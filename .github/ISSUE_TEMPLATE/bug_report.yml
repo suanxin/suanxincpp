@@ -1,0 +1,36 @@
+name: Bug Report
+description: Report a C++ interpreter bug, UI issue, or build problem
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: package
+    attributes:
+      label: Affected Package / Crate
+      options:
+        - suanxincpp-core / @suanxin/cpp-core
+        - suanxincpp-creative / @suanxin/cpp-creative
+        - "@suanxin/cpp-helper"
+        - "@suanxin/cm-power-mode"
+        - "@suanxin/cpp-examples"
+        - apps/playground or apps/docs
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal C++ Reproduction Code
+      description: Paste the smallest C++ snippet (and stdin if applicable) that reproduces the issue.
+      render: cpp
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "e.g. Chrome 130, Windows 11, Node 22, Rust 1.85"

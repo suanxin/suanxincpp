@@ -1,0 +1,25 @@
+[package]
+name = "suanxincpp-creative"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Creative Turtle graphics, 2D canvas primitives, and multimedia VmExtension for SuanxinCPP (WASM)"
+readme = "README.md"
+keywords = ["cpp", "turtle", "graphics", "wasm", "education"]
+categories = ["graphics", "wasm", "multimedia"]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+suanxincpp-core = { version = "1.0.0", path = "../../core/crate", features = ["step-trace"] }
+wasm-bindgen = "0.2"
+serde = { version = "1.0", features = ["derive"] }
+serde-wasm-bindgen = "0.6"
+js-sys = "0.3"
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false

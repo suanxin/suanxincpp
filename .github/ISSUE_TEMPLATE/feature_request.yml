@@ -1,0 +1,19 @@
+name: Feature Request
+description: Suggest a C++ syntax/STL feature, creative API, or UI enhancement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Motivation / Use Case
+      description: What teaching or development scenario does this enable?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Behavior / Example
+      description: Include a sample C++ snippet or API signature if applicable.
+    validations:
+      required: true

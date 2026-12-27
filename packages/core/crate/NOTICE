@@ -1,0 +1,15 @@
+SuanxinCPP (算心 C++)
+Copyright 2026 Suanxin Team & SuanxinCPP Contributors
+
+This product includes software developed by the Suanxin Team
+(https://github.com/suanxin/suanxincpp).
+
+Trademarks:
+"SuanxinCPP" and "算心CPP" are names associated with the SuanxinCPP project.
+Under Section 6 of the Apache License, Version 2.0, this license does not grant
+permission to use these names to imply official endorsement of derivative
+products or services.
+
+Acknowledgments:
+- The typing flow sensory feedback design in `@suanxin/cm-power-mode` draws
+  conceptual inspiration from dopa-drill (https://github.com/grmchn/dopa-drill).

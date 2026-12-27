@@ -1,0 +1,48 @@
+{
+  "name": "@suanxin/cpp-examples",
+  "version": "1.0.0",
+  "description": "SuanxinCPP 40+ curated algorithm & creative graphics examples",
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && vite build",
+    "type-check": "tsc --noEmit"
+  },
+  "keywords": [
+    "examples",
+    "algorithms",
+    "c++",
+    "turtle",
+    "suanxincpp"
+  ],
+  "author": "Suanxin Team",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/suanxin/suanxincpp.git",
+    "directory": "packages/examples"
+  },
+  "homepage": "https://github.com/suanxin/suanxincpp#readme",
+  "bugs": {
+    "url": "https://github.com/suanxin/suanxincpp/issues"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^6.4.3"
+  }
+}

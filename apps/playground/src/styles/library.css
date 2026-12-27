@@ -1,0 +1,102 @@
+@tailwind components;
+@tailwind utilities;
+
+/* 作用域化基础样式与主题自适应层
+ * 优先对接外部宿主项目的 CSS 变量系统，无缝融合各种主题与明暗模式
+ */
+.webcpp-container {
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* 基础暗色/通用回退变量（当宿主未提供变量时生效） */
+  --wcpp-bg: var(--card-bg, #1a1a2e);
+  --wcpp-surface: var(--content-bg, #20203a);
+  --wcpp-header: var(--header-bg, #20203a);
+  --wcpp-border: var(--border-color, #3d3d62);
+  --wcpp-text: var(--app-text, #f0edf5);
+  --wcpp-text-muted: var(--muted, #a39db0);
+  --wcpp-primary: var(--primary, #5ee0c1);
+  --wcpp-primary-hover: var(--link-hover, #8cebd5);
+  --wcpp-accent: var(--button-bg, #f48a72);
+  --wcpp-accent-hover: var(--button-bg-hover, #ff9c86);
+  --wcpp-code-bg: var(--code-bg, #141426);
+  --wcpp-code-text: var(--code-text, #f0edf5);
+  --wcpp-input-bg: var(--header-input-bg, rgba(255, 255, 255, 0.06));
+  --wcpp-input-hover: var(--header-input-bg-hover, rgba(255, 255, 255, 0.12));
+  --wcpp-hover: var(--hover-bg, rgba(94, 224, 193, 0.10));
+
+  background-color: var(--wcpp-bg);
+  color: var(--wcpp-text);
+  border-color: var(--wcpp-border);
+}
+
+/* 亮色模式适配 (当宿主处于 data-mode='light' 时自动切换为温暖画纸/护眼色系) */
+[data-mode='light'] .webcpp-container,
+[data-theme='kids'][data-mode='light'] .webcpp-container,
+.webcpp-container[data-theme='light'] {
+  color-scheme: light;
+  --wcpp-bg: var(--card-bg, #ffffff);
+  --wcpp-surface: var(--content-bg, #faf8f3);
+  --wcpp-header: var(--header-bg, #f3efe7);
+  --wcpp-border: var(--border-color, #ded8cd);
+  --wcpp-text: var(--app-text, #2d3436);
+  --wcpp-text-muted: var(--muted, #636e72);
+  --wcpp-primary: var(--primary, #007a62);
+  --wcpp-primary-hover: var(--link-hover, #006b56);
+  --wcpp-accent: var(--button-bg, #d14336);
+  --wcpp-accent-hover: var(--button-bg-hover, #b74432);
+  --wcpp-code-bg: var(--code-bg, #f1f2f0);
+  --wcpp-code-text: var(--code-text, #1e293b);
+  --wcpp-input-bg: var(--header-input-bg, rgba(0, 0, 0, 0.04));
+  --wcpp-input-hover: var(--header-input-bg-hover, rgba(0, 0, 0, 0.08));
+  --wcpp-hover: var(--hover-bg, rgba(0, 122, 98, 0.08));
+}
+
+.webcpp-container *,
+.webcpp-container *::before,
+.webcpp-container *::after {
+  box-sizing: border-box;
+}
+
+/* 优雅且清晰可见的滚动条（仅在 WebCPP 容器内生效） */
+.webcpp-container ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.webcpp-container ::-webkit-scrollbar-track {
+  background: var(--wcpp-header);
+}
+
+.webcpp-container ::-webkit-scrollbar-thumb {
+  background: var(--wcpp-border);
+  border-radius: 4px;
+}
+
+.webcpp-container ::-webkit-scrollbar-thumb:hover {
+  background: var(--wcpp-primary);
+}
+
+/* 交互控制台专用滚动条 */
+.webcpp-container .terminal-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--wcpp-border) var(--wcpp-code-bg);
+}
+
+.webcpp-container .terminal-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.webcpp-container .terminal-scroll::-webkit-scrollbar-track {
+  background: var(--wcpp-code-bg);
+}
+
+.webcpp-container .terminal-scroll::-webkit-scrollbar-thumb {
+  background: var(--wcpp-border);
+  border-radius: 4px;
+}
+
+.webcpp-container .terminal-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--wcpp-primary);
+}

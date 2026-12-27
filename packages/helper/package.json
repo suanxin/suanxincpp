@@ -1,0 +1,67 @@
+{
+  "name": "@suanxin/cpp-helper",
+  "version": "1.0.0",
+  "description": "SuanxinCPP Educational Interactive Component Suite (Demo, Lab, Challenge, Anim, Block)",
+  "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    },
+    "./style.css": "./dist/style.css",
+    "./dist/style.css": "./dist/style.css"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && vite build",
+    "type-check": "tsc --noEmit"
+  },
+  "keywords": [
+    "react",
+    "markdown",
+    "interactive-lecture",
+    "suanxincpp",
+    "helper"
+  ],
+  "author": "Suanxin Team",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/suanxin/suanxincpp.git",
+    "directory": "packages/helper"
+  },
+  "homepage": "https://github.com/suanxin/suanxincpp#readme",
+  "bugs": {
+    "url": "https://github.com/suanxin/suanxincpp/issues"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0"
+  },
+  "dependencies": {
+    "@codemirror/commands": "^6.10.1",
+    "@codemirror/lang-cpp": "^6.0.3",
+    "@codemirror/language": "^6.12.1",
+    "@codemirror/lint": "^6.9.2",
+    "@codemirror/state": "^6.5.3",
+    "@codemirror/theme-one-dark": "^6.1.3",
+    "@codemirror/view": "^6.39.9",
+    "@suanxin/cpp-core": "workspace:^",
+    "@suanxin/cpp-examples": "workspace:^",
+    "lucide-react": "^1.16.0",
+    "react-intersection-observer": "^9.15.1",
+    "react-syntax-highlighter": "^16.1.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}
