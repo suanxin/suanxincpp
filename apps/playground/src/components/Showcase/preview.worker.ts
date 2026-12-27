@@ -95,8 +95,8 @@ self.onmessage = async (e: MessageEvent<PreviewRequest>) => {
       engine.feed_input('3 5\n10 20\n');
     }
 
-    const SLICE_STEPS = 40_000;
-    const MAX_SLICES = 10; // 最多 400,000 步，兼顾复杂分形/弦图与无限动画首屏截帧
+    const SLICE_STEPS = 8_000;
+    const MAX_SLICES = 50; // 最多 400,000 步，兼顾复杂分形/弦图与无限动画首屏截帧
     let hasError = false;
     let errorText = '';
 
@@ -122,8 +122,8 @@ self.onmessage = async (e: MessageEvent<PreviewRequest>) => {
       if (res.status === 'needs_input') {
         break;
       }
-      // 连续动画循环在收集到足够帧后提前收口，避免无意义空转
-      if (delayCalls >= 80 && collectedDraws.length >= 40) {
+      // 连续动画循环在收集到足够带延时画帧后提前收口，避免无限循环空转超时
+      if (delayCalls >= 25 && collectedDraws.length >= 25) {
         break;
       }
     }
