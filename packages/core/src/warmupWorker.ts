@@ -88,7 +88,7 @@ function clearDiscardTimer(): void {
 function discardWarmWorker(worker?: Worker): void {
   clearDiscardTimer();
   const target = worker ?? warmWorker;
-  if (worker === undefined) warmWorker = null;
+  if (!worker || warmWorker === worker) warmWorker = null;
   if (target) target.terminate();
 }
 

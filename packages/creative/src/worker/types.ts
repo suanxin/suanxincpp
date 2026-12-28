@@ -70,6 +70,7 @@ export type CreativeWorkerInMessage =
   | { type: 'PAUSE' }
   | { type: 'RESUME' }
   | { type: 'STOP' }
+  | { type: 'INPUT'; text: string }
   | { type: 'FEED_INPUT'; text: string }
   | { type: 'SET_MAX_DEPTH'; depth: number }
   | { type: 'MOUSE_MOVE'; x: number; y: number }
@@ -80,7 +81,7 @@ export type CreativeWorkerInMessage =
 
 export type CreativeWorkerOutMessage =
   | { type: 'READY' }
-  | { type: 'COMPILED'; success: boolean; error?: DiagnosticErrorInfo; formattedError?: string }
+  | { type: 'COMPILED'; success: boolean; error?: DiagnosticErrorInfo; formattedError?: string; effectiveMode?: EngineMode }
   | { type: 'EFFECTIVE_MODE'; mode: EngineMode }
   | { type: 'OUTPUT'; text: string }
   | { type: 'DRAW_BATCH'; commands: DrawCommand[] }

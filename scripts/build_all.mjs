@@ -19,6 +19,9 @@ console.log('\n🦀 Step 0/7: Compiling Rust Wasm crates (core & creative)...');
 try {
   run(`node scripts/build_wasm.mjs`, rootDir);
 } catch (e) {
+  if (process.env.CI) {
+    throw e;
+  }
   console.warn('⚠️ Wasm 编译跳过或失败，使用既有产物:', e.message);
 }
 

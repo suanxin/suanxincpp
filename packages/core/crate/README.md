@@ -9,7 +9,7 @@ Part of the [SuanxinCPP](https://github.com/suanxin/suanxincpp) project.
 - Deterministic C++ subset execution (primitives, pointers/references, structs & methods, arrays, STL containers `string`/`vector`/`stack`/`queue`/`priority_queue`/`map`/`set`, `<algorithm>`, `<cmath>`, `cin`/`cout`/`scanf`/`printf`).
 - Built-in memory safety diagnostics (bounds checks, null pointer checks) and recursion depth circuit breaker.
 - Extensible via the `VmExtension` trait and universal `__host_syscall` bridge without recompiling the core VM.
-- Optional `step-trace` feature for statement-level execution recording (`TraceSession`).
+- Default-enabled `step-trace` feature for statement-level execution recording and interactive stepping (`CoreTraceSession`).
 
 ## License
 

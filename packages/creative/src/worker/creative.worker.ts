@@ -1,7 +1,8 @@
-import initWasm, { CreativeWasmEngine } from '../wasm/pkg/suanxincpp_creative.js';
+import initWasm, { CreativeWasmEngine, TraceSession } from '../wasm/pkg/suanxincpp_creative.js';
 import type {
   DrawCommand,
   CallStackFrame,
+  EngineMode,
   TraceLimits,
   TraceStepRecord,
   TraceBundle,
@@ -18,6 +19,19 @@ let hasFrameCallback = false;
 let inFrameLoop = false;
 let pendingStdin = '';
 
+// 最近一次编译上下文（供无 SAB 环境下的真单步与真交互输入会话复用）
+let lastCompiledSource = '';
+let lastCompileMaxDepth = 1000;
+let lastCompileMode: EngineMode = 'auto';
+
+// 无 SAB 环境下的有状态交互会话（TraceSession）：支持毫秒级真单步与 cin/scanf/getline 真挂起等待
+let traceSession: TraceSession | null = null;
+let traceSessionRunMode: 'step' | 'run' = 'step';
+let traceSessionStdoutLen = 0;
+let traceSessionTimer: ReturnType<typeof setTimeout> | null = null;
+let traceSessionLine = 0;
+let lastTraceCallStack: CallStackFrame[] = [];
+
 function detectFrameCallback(source: string): boolean {
   const stripped = source
     .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -26,11 +40,39 @@ function detectFrameCallback(source: string): boolean {
   return /^void\s+(update|tick)\s*\(\s*(?:void\s*)?\)\s*\{/m.test(stripped);
 }
 
+function hasInteractiveInputCall(source: string): boolean {
+  const stripped = source
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/[^\n]*/g, '')
+    .replace(/"(?:\\.|[^"\\])*"/g, '""');
+  return /\b(cin\s*>>|scanf\s*\(|getline\s*\(|getchar\s*\()/.test(stripped);
+}
+
 function clearFrameTimer() {
   if (frameTimer) {
     clearTimeout(frameTimer);
     frameTimer = null;
   }
+}
+
+function clearTraceSessionTimer() {
+  if (traceSessionTimer) {
+    clearTimeout(traceSessionTimer);
+    traceSessionTimer = null;
+  }
+}
+
+function disposeTraceSession() {
+  clearTraceSessionTimer();
+  if (traceSession) {
+    try {
+      traceSession.free();
+    } catch (_e) {}
+    traceSession = null;
+  }
+  traceSessionStdoutLen = 0;
+  traceSessionLine = 0;
+  lastTraceCallStack = [];
 }
 let isInteractive = true;
 
@@ -412,6 +454,13 @@ const hostRequestInputHook = (
     return '';
   }
 
+  if (pendingStdin.length > 0) {
+    const text = pendingStdin;
+    pendingStdin = '';
+    isWaitingForInput = false;
+    return text;
+  }
+
   isWaitingForInput = true;
   postMsg({ type: 'REQUEST_INPUT' });
   postMsg({
@@ -657,86 +706,223 @@ function executeTraceRecording(
   }
 }
 
-function startTracePlayback() {
-  if (!engine) return;
+function buildCallStackFromTraceVars(
+  fnName: string | undefined,
+  line: number,
+  vars: Record<string, number | string | boolean> | undefined
+): CallStackFrame[] {
+  const locals: [string, string][] = vars
+    ? Object.entries(vars).map(([k, v]) => [k, String(v)])
+    : [];
+  return [
+    {
+      function_name: fnName || 'main',
+      line,
+      locals,
+    },
+  ];
+}
 
-  isTraceMode = true;
-  executeTraceRecording(activeTraceLimits);
-
-  if (recordedSteps.length > 0) {
-    playNextRecordedStep();
-  } else {
-    isRunning = false;
-    isPaused = false;
-    isTraceMode = false;
-    if (traceFinalStdout) {
-      postMsg({ type: 'OUTPUT', text: traceFinalStdout });
-    }
-    if (traceFinalDraws.length > 0) {
-      postMsg({ type: 'DRAW_BATCH', commands: traceFinalDraws });
-    }
-    if (traceError && !traceTruncated) {
-      postMsg({ type: 'ERROR', error: traceError, formattedError: traceFormattedError });
-    } else {
-      postMsg({ type: 'FINISHED', exitCode: traceExitCode });
+function flushTraceStdoutDelta(fullStdout?: string) {
+  if (typeof fullStdout !== 'string') return;
+  if (fullStdout.length > traceSessionStdoutLen) {
+    const delta = fullStdout.slice(traceSessionStdoutLen);
+    traceSessionStdoutLen = fullStdout.length;
+    if (delta.length > 0) {
+      postMsg({ type: 'OUTPUT', text: delta });
     }
   }
 }
 
-function playNextRecordedStep() {
-  if (traceIndex < recordedSteps.length) {
-    const step = recordedSteps[traceIndex];
-    traceIndex++;
-
-    if (step.stdout && step.stdout.length > 0) {
-      postMsg({ type: 'OUTPUT', text: step.stdout });
-    }
-
-    if (step.drawsJson && step.drawsJson.length > 2) {
-      try {
-        const commands = JSON.parse(step.drawsJson) as DrawCommand[];
-        if (commands.length > 0) {
-          postMsg({ type: 'DRAW_BATCH', commands });
-        }
-      } catch (_e) {}
-    }
-
-    let stack: CallStackFrame[] = [];
-    if (step.stackJson && step.stackJson.length > 2) {
-      try {
-        stack = JSON.parse(step.stackJson) as CallStackFrame[];
-      } catch (_e) {}
-    }
-
-    isPaused = true;
-    postMsg({
-      type: 'STEP_UPDATE',
-      line: step.line,
-      callStack: stack,
-      status: 'paused',
-    });
-  } else {
-    if (traceFinalStdout && traceFinalStdout.length > 0) {
-      postMsg({ type: 'OUTPUT', text: traceFinalStdout });
-      traceFinalStdout = '';
-    }
-    if (traceFinalDraws && traceFinalDraws.length > 0) {
-      postMsg({ type: 'DRAW_BATCH', commands: traceFinalDraws });
-      traceFinalDraws = [];
-    }
-
+function startTraceSession(mode: 'step' | 'run') {
+  disposeTraceSession();
+  if (!lastCompiledSource) {
     isRunning = false;
     isPaused = false;
     isTraceMode = false;
-    if (traceError) {
-      postMsg({
-        type: 'ERROR',
-        error: traceError,
-        formattedError: traceFormattedError,
-      });
-    } else {
-      postMsg({ type: 'FINISHED', exitCode: traceExitCode });
+    postMsg({ type: 'FINISHED', exitCode: 0 });
+    return;
+  }
+
+  const session = new TraceSession(lastCompileMaxDepth, lastCompileMode);
+  const initialStdin = pendingStdin || '';
+  pendingStdin = '';
+
+  const initRes = session.init(lastCompiledSource, initialStdin, null, {
+    eofPolicy: isInteractive ? 'pause' : 'eof',
+    maxSteps: forceTraceMode ? activeTraceLimits.maxSteps : 500000,
+    maxDraws: forceTraceMode ? activeTraceLimits.maxDraws : 200000,
+    maxOutputChars: forceTraceMode ? activeTraceLimits.maxOutputChars : 500000,
+    maxWallTimeMs: 300000,
+  });
+
+  if (initRes.status === 'error') {
+    try {
+      session.free();
+    } catch (_e) {}
+    isRunning = false;
+    isPaused = false;
+    isTraceMode = false;
+    postMsg({
+      type: 'ERROR',
+      error: initRes.error,
+      formattedError: initRes.formattedError || initRes.error?.message || '初始化单步会话失败',
+    });
+    return;
+  }
+
+  traceSession = session;
+  isTraceMode = true;
+  traceSessionRunMode = mode;
+  traceSessionStdoutLen = 0;
+  traceSessionLine = initRes.nextLine || 0;
+  lastTraceCallStack = buildCallStackFromTraceVars('main', traceSessionLine, initRes.vars);
+  isRunning = true;
+  isWaitingForInput = false;
+
+  if (mode === 'step') {
+    isPaused = true;
+    postMsg({
+      type: 'STEP_UPDATE',
+      line: traceSessionLine,
+      callStack: lastTraceCallStack,
+      status: 'paused',
+    });
+  } else {
+    isPaused = false;
+    runTraceSessionBatch();
+  }
+}
+
+function handleTraceStepResult(res: any): 'continue' | 'delay' | 'stop' {
+  if (!res) return 'stop';
+
+  if (res.status === 'step') {
+    const step = res.step;
+    traceSessionLine = step.line || traceSessionLine;
+    if (typeof step.stdoutAfter === 'string' && step.stdoutAfter.length > 0) {
+      traceSessionStdoutLen += step.stdoutAfter.length;
+      postMsg({ type: 'OUTPUT', text: step.stdoutAfter });
     }
+    if (Array.isArray(step.drawsAfter) && step.drawsAfter.length > 0) {
+      postMsg({ type: 'DRAW_BATCH', commands: step.drawsAfter as DrawCommand[] });
+    }
+    lastTraceCallStack = buildCallStackFromTraceVars(step.functionName, traceSessionLine, step.varsAfter);
+    if (traceSessionRunMode === 'step') {
+      isPaused = true;
+      postMsg({
+        type: 'STEP_UPDATE',
+        line: traceSessionLine,
+        callStack: lastTraceCallStack,
+        status: 'paused',
+      });
+      return 'stop';
+    }
+    if (step.delayMs && step.delayMs > 0) {
+      postMsg({
+        type: 'STEP_UPDATE',
+        line: traceSessionLine,
+        callStack: lastTraceCallStack,
+        status: 'running',
+      });
+      traceSessionTimer = setTimeout(() => {
+        traceSessionTimer = null;
+        runTraceSessionBatch();
+      }, step.delayMs);
+      return 'delay';
+    }
+    return 'continue';
+  }
+
+  if (res.status === 'needs_input') {
+    isWaitingForInput = true;
+    isPaused = true;
+    traceSessionLine = res.inputLine || traceSessionLine;
+    postMsg({ type: 'REQUEST_INPUT' });
+    postMsg({
+      type: 'STEP_UPDATE',
+      line: traceSessionLine,
+      callStack: lastTraceCallStack,
+      status: 'paused',
+    });
+    return 'stop';
+  }
+
+  if (res.status === 'finished') {
+    flushTraceStdoutDelta(res.stdout);
+    const exitCode = res.exitCode ?? 0;
+    disposeTraceSession();
+    isTraceMode = false;
+    isWaitingForInput = false;
+    isRunning = false;
+    isPaused = false;
+    postMsg({ type: 'FINISHED', exitCode });
+    return 'stop';
+  }
+
+  if (res.status === 'limit_exceeded') {
+    flushTraceStdoutDelta(res.stdout);
+    disposeTraceSession();
+    isRunning = false;
+    isPaused = false;
+    isWaitingForInput = false;
+    isTraceMode = false;
+    postMsg({
+      type: 'ERROR',
+      formattedError: `运行中止：触发安全保护上限 (${res.reason || 'steps'})，防止死循环卡死页面。`,
+    });
+    return 'stop';
+  }
+
+  if (res.status === 'error') {
+    disposeTraceSession();
+    isRunning = false;
+    isPaused = false;
+    isWaitingForInput = false;
+    isTraceMode = false;
+    postMsg({
+      type: 'ERROR',
+      error: res.error,
+      formattedError: res.formattedError || res.error?.message || '运行时错误',
+    });
+    return 'stop';
+  }
+
+  return 'stop';
+}
+
+function advanceTraceSessionOneStep() {
+  if (!traceSession || isWaitingForInput) return;
+  traceSessionRunMode = 'step';
+  const res = traceSession.next();
+  handleTraceStepResult(res);
+}
+
+function runTraceSessionBatch() {
+  clearTraceSessionTimer();
+  if (!traceSession || !isRunning || isPaused || isWaitingForInput || traceSessionRunMode !== 'run') {
+    return;
+  }
+  const MAX_STEPS_PER_TICK = 80;
+  for (let i = 0; i < MAX_STEPS_PER_TICK; i++) {
+    if (!traceSession || !isRunning || isPaused || isWaitingForInput) return;
+    const res = traceSession.next();
+    const flow = handleTraceStepResult(res);
+    if (flow !== 'continue') {
+      return;
+    }
+  }
+  if (traceSession && isRunning && !isPaused && !isWaitingForInput && traceSessionRunMode === 'run') {
+    postMsg({
+      type: 'STEP_UPDATE',
+      line: traceSessionLine,
+      callStack: lastTraceCallStack,
+      status: 'running',
+    });
+    traceSessionTimer = setTimeout(() => {
+      traceSessionTimer = null;
+      runTraceSessionBatch();
+    }, 0);
   }
 }
 
@@ -772,6 +958,13 @@ self.onmessage = async (e: MessageEvent<any>) => {
     case 'RECORD_TRACE': {
       const prevInteractive = isInteractive;
       isTraceMode = false;
+      inFrameLoop = false;
+      clearFrameTimer();
+      if (delayTimer) {
+        clearTimeout(delayTimer);
+        delayTimer = null;
+      }
+      disposeTraceSession();
       isInteractive = false;
       resetTraceBuffers(msg.limits);
       if (!engine) {
@@ -863,6 +1056,7 @@ self.onmessage = async (e: MessageEvent<any>) => {
       break;
 
     case 'SET_MODE':
+      lastCompileMode = msg.mode;
       if (engine) {
         engine.set_engine_mode(msg.mode);
       }
@@ -873,6 +1067,11 @@ self.onmessage = async (e: MessageEvent<any>) => {
       isRecording = false;
       inFrameLoop = false;
       clearFrameTimer();
+      if (delayTimer) {
+        clearTimeout(delayTimer);
+        delayTimer = null;
+      }
+      disposeTraceSession();
       recordedSteps = [];
       traceIndex = 0;
       if (msg.interactive !== undefined) {
@@ -887,15 +1086,18 @@ self.onmessage = async (e: MessageEvent<any>) => {
       }
       if (engine) {
         if (msg.mode) {
+          lastCompileMode = msg.mode;
           engine.set_engine_mode(msg.mode);
         }
         if (msg.maxDepth) {
+          lastCompileMaxDepth = msg.maxDepth;
           engine.set_max_recursion_depth(msg.maxDepth);
         }
+        lastCompiledSource = msg.source;
         const compileRes = engine.compile(msg.source, msg.mode);
         hasFrameCallback = Boolean(compileRes.success && detectFrameCallback(msg.source));
         const effectiveMode = (engine.get_effective_mode ? engine.get_effective_mode() : 'auto') as any;
-        if (pendingStdin) {
+        if (pendingStdin && (sharedInt32 || !isInteractive || !hasInteractiveInputCall(msg.source))) {
           engine.feed_input(pendingStdin);
           pendingStdin = '';
         }
@@ -915,25 +1117,46 @@ self.onmessage = async (e: MessageEvent<any>) => {
       isRecording = false;
       inFrameLoop = false;
       clearFrameTimer();
+      if (delayTimer) {
+        clearTimeout(delayTimer);
+        delayTimer = null;
+      }
+      disposeTraceSession();
       recordedSteps = [];
       traceIndex = 0;
       if (engine) {
-        isRunning = true;
-        isPaused = false;
-        isWaitingForInput = false;
-        if (sharedInt32) {
-          Atomics.store(sharedInt32, 2, 0);
+        if (!sharedInt32 && isInteractive && hasInteractiveInputCall(lastCompiledSource)) {
+          startTraceSession('run');
+        } else {
+          if (pendingStdin) {
+            engine.feed_input(pendingStdin);
+            pendingStdin = '';
+          }
+          isRunning = true;
+          isPaused = false;
+          isWaitingForInput = false;
+          if (sharedInt32) {
+            Atomics.store(sharedInt32, 2, 0);
+          }
+          engine.set_step_mode(false);
+          runLoop();
         }
-        engine.set_step_mode(false);
-        runLoop();
       }
       break;
 
     case 'START_STEP':
       inFrameLoop = false;
       clearFrameTimer();
+      if (delayTimer) {
+        clearTimeout(delayTimer);
+        delayTimer = null;
+      }
       if (engine) {
         if (sharedInt32 && !forceTraceMode) {
+          if (pendingStdin) {
+            engine.feed_input(pendingStdin);
+            pendingStdin = '';
+          }
           isRunning = true;
           isPaused = false;
           isWaitingForInput = false;
@@ -941,7 +1164,7 @@ self.onmessage = async (e: MessageEvent<any>) => {
           engine.set_step_mode(true);
           runLoop();
         } else {
-          startTracePlayback();
+          startTraceSession('step');
         }
       }
       break;
@@ -950,14 +1173,22 @@ self.onmessage = async (e: MessageEvent<any>) => {
     case 'STEP_LINE':
       inFrameLoop = false;
       clearFrameTimer();
+      if (delayTimer) {
+        clearTimeout(delayTimer);
+        delayTimer = null;
+      }
       if (sharedInt32 && !forceTraceMode && Atomics.load(sharedInt32, 0) === 2) {
         Atomics.store(sharedInt32, 2, 1);
         Atomics.store(sharedInt32, 0, 0);
         Atomics.notify(sharedInt32, 0, 1);
-      } else if (isTraceMode) {
-        playNextRecordedStep();
+      } else if (isTraceMode && traceSession) {
+        advanceTraceSessionOneStep();
       } else if (engine) {
         if (sharedInt32 && !forceTraceMode) {
+          if (pendingStdin) {
+            engine.feed_input(pendingStdin);
+            pendingStdin = '';
+          }
           if (!isRunning) {
             isRunning = true;
             isPaused = false;
@@ -971,7 +1202,10 @@ self.onmessage = async (e: MessageEvent<any>) => {
             runLoop();
           }
         } else {
-          startTracePlayback();
+          if (isRunning) {
+            postMsg({ type: 'DRAW_BATCH', commands: [{ Clear: null }] });
+          }
+          startTraceSession('step');
         }
       }
       break;
@@ -989,7 +1223,16 @@ self.onmessage = async (e: MessageEvent<any>) => {
         delayTimer = null;
       }
       clearFrameTimer();
-      if (!isTraceMode) {
+      clearTraceSessionTimer();
+      if (isTraceMode && traceSession) {
+        traceSessionRunMode = 'step';
+        postMsg({
+          type: 'STEP_UPDATE',
+          line: traceSessionLine,
+          callStack: lastTraceCallStack,
+          status: 'paused',
+        });
+      } else {
         postMsg({
           type: 'STEP_UPDATE',
           line: engine ? engine.get_current_line() : 0,
@@ -1000,32 +1243,12 @@ self.onmessage = async (e: MessageEvent<any>) => {
       break;
 
     case 'RESUME':
-      if (isTraceMode) {
-        while (traceIndex < recordedSteps.length) {
-          const step = recordedSteps[traceIndex];
-          traceIndex++;
-          if (step.stdout && step.stdout.length > 0) {
-            postMsg({ type: 'OUTPUT', text: step.stdout });
-          }
-          if (step.drawsJson && step.drawsJson.length > 2) {
-            try {
-              const commands = JSON.parse(step.drawsJson) as DrawCommand[];
-              if (commands.length > 0) postMsg({ type: 'DRAW_BATCH', commands });
-            } catch (_e) {}
-          }
-        }
-        if (traceFinalStdout) {
-          postMsg({ type: 'OUTPUT', text: traceFinalStdout });
-          traceFinalStdout = '';
-        }
-        if (traceFinalDraws && traceFinalDraws.length > 0) {
-          postMsg({ type: 'DRAW_BATCH', commands: traceFinalDraws });
-          traceFinalDraws = [];
-        }
-        isRunning = false;
+      if (isTraceMode && traceSession) {
         isPaused = false;
-        isTraceMode = false;
-        postMsg({ type: 'FINISHED', exitCode: traceExitCode });
+        traceSessionRunMode = 'run';
+        if (!isWaitingForInput) {
+          runTraceSessionBatch();
+        }
         break;
       }
 
@@ -1056,6 +1279,7 @@ self.onmessage = async (e: MessageEvent<any>) => {
       isTraceMode = false;
       isRecording = false;
       inFrameLoop = false;
+      disposeTraceSession();
       recordedSteps = [];
       traceIndex = 0;
       if (delayTimer) {
@@ -1068,7 +1292,21 @@ self.onmessage = async (e: MessageEvent<any>) => {
     case 'INPUT':
     case 'FEED_INPUT': {
       const fullText = msg.text.endsWith('\n') ? msg.text : msg.text + '\n';
-      if (engine) {
+      if (isTraceMode && traceSession) {
+        traceSession.feedInput(fullText);
+        if (isWaitingForInput) {
+          isWaitingForInput = false;
+          if (traceSessionRunMode === 'step') {
+            advanceTraceSessionOneStep();
+          } else {
+            isPaused = false;
+            runTraceSessionBatch();
+          }
+        }
+        break;
+      }
+
+      if (engine && isRunning) {
         engine.feed_input(fullText);
       } else {
         pendingStdin += fullText;
@@ -1094,6 +1332,7 @@ self.onmessage = async (e: MessageEvent<any>) => {
     }
 
     case 'SET_MAX_DEPTH':
+      lastCompileMaxDepth = msg.depth;
       if (engine) {
         engine.set_max_recursion_depth(msg.depth);
       }

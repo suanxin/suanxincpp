@@ -208,6 +208,10 @@ export function useCreativeCPPEngine(
   const sharedInt32Ref = useRef<Int32Array | null>(null);
   const sharedUint8Ref = useRef<Uint8Array | null>(null);
   const pendingInputRef = useRef<string>(defaultInput || '');
+  const defaultInputRef = useRef<string>(defaultInput || '');
+  useEffect(() => {
+    defaultInputRef.current = defaultInput || '';
+  }, [defaultInput]);
   const pendingStepRef = useRef<boolean>(false);
   const traceRunIdRef = useRef(0);
   const pendingTraceMapRef = useRef<
@@ -285,8 +289,11 @@ export function useCreativeCPPEngine(
             setEffectiveMode(msg.effectiveMode);
           }
           if (!msg.success) {
+            isRunningRef.current = false;
+            isWaitingForInputRef.current = false;
             setIsRunning(false);
             setIsPaused(false);
+            setIsWaitingForInput(false);
             pendingStepRef.current = false;
             if (msg.error) {
               setDiagnosticError({
@@ -347,10 +354,13 @@ export function useCreativeCPPEngine(
           setCallStack(msg.callStack);
           if (msg.status === 'paused') {
             setIsPaused(true);
+          } else if (msg.status === 'running') {
+            setIsPaused(false);
           }
           break;
 
         case 'REQUEST_INPUT':
+          isWaitingForInputRef.current = true;
           setIsWaitingForInput(true);
           callbacksRef.current.onRequestInput?.();
           break;
@@ -397,6 +407,8 @@ export function useCreativeCPPEngine(
         }
 
         case 'FINISHED':
+          isRunningRef.current = false;
+          isWaitingForInputRef.current = false;
           setIsRunning(false);
           setIsPaused(false);
           setIsWaitingForInput(false);
@@ -415,6 +427,8 @@ export function useCreativeCPPEngine(
         }
 
         case 'ERROR':
+          isRunningRef.current = false;
+          isWaitingForInputRef.current = false;
           setIsRunning(false);
           setIsPaused(false);
           setIsWaitingForInput(false);
@@ -466,7 +480,7 @@ export function useCreativeCPPEngine(
   }, [wasmUrl, workerFactory]);
 
   const run = useCallback(
-    (sourceOverride?: string) => {
+    (sourceOverride?: string, inputOverride?: string) => {
       let worker = workerRef.current;
       if (isRunningRef.current && worker) {
         worker.terminate();
@@ -474,13 +488,23 @@ export function useCreativeCPPEngine(
       }
       if (!worker) return;
       pendingStepRef.current = false;
+      if (typeof inputOverride === 'string') {
+        pendingInputRef.current = inputOverride;
+      } else if (!pendingInputRef.current && defaultInputRef.current) {
+        pendingInputRef.current = defaultInputRef.current;
+      }
       const targetSource = typeof sourceOverride === 'string' ? sourceOverride : codeRef.current;
+      isRunningRef.current = true;
+      isWaitingForInputRef.current = false;
       setDiagnosticError(null);
       setFormattedError('');
       setOutput('');
       setDrawCommands([{ Clear: null }]);
+      setCallStack([]);
+      setCurrentLine(0);
       setIsRunning(true);
       setIsPaused(false);
+      setIsWaitingForInput(false);
 
       if (sharedInt32Ref.current) {
         Atomics.store(sharedInt32Ref.current, 0, 0);
@@ -550,12 +574,17 @@ export function useCreativeCPPEngine(
       const worker = workerRef.current;
       if (!worker) return;
       pendingStepRef.current = true;
+      isRunningRef.current = true;
+      isWaitingForInputRef.current = false;
       setDiagnosticError(null);
       setFormattedError('');
       setOutput('');
       setDrawCommands([{ Clear: null }]);
+      setCallStack([]);
+      setCurrentLine(0);
       setIsRunning(true);
       setIsPaused(true);
+      setIsWaitingForInput(false);
 
       if (sharedInt32Ref.current) {
         Atomics.store(sharedInt32Ref.current, 0, 0);
@@ -606,6 +635,8 @@ export function useCreativeCPPEngine(
     } else {
       workerRef.current?.postMessage({ type: 'STOP' });
     }
+    isRunningRef.current = false;
+    isWaitingForInputRef.current = false;
     setIsRunning(false);
     setIsPaused(false);
     setIsWaitingForInput(false);
@@ -622,59 +653,42 @@ export function useCreativeCPPEngine(
     pendingInputRef.current = '';
   }, [stop]);
 
-  const sendInput = useCallback(
-    (text: string) => {
-      const fullText = text.endsWith('\n') ? text : text + '\n';
-      setOutput((prev) => prev + fullText);
-      setIsWaitingForInput(false);
+  const sendInput = useCallback((text: string) => {
+    const fullText = text.endsWith('\n') ? text : text + '\n';
+    setOutput((prev) => prev + fullText);
+    isWaitingForInputRef.current = false;
+    setIsWaitingForInput(false);
 
-      let fedViaSAB = false;
-      if (sharedInt32Ref.current && sharedUint8Ref.current) {
-        if (Atomics.load(sharedInt32Ref.current, 0) === 1) {
-          const encoded = new TextEncoder().encode(fullText);
-          sharedUint8Ref.current.set(encoded, 16);
-          Atomics.store(sharedInt32Ref.current, 1, encoded.length);
-          Atomics.store(sharedInt32Ref.current, 0, 0);
-          Atomics.notify(sharedInt32Ref.current, 0, 1);
-          fedViaSAB = true;
-        }
-      }
+    if (!isRunningRef.current) {
+      pendingInputRef.current += fullText;
+      return;
+    }
 
-      if (!fedViaSAB && workerRef.current) {
-        workerRef.current.postMessage({ type: 'INPUT', text: fullText });
+    let fedViaSAB = false;
+    if (sharedInt32Ref.current && sharedUint8Ref.current) {
+      if (Atomics.load(sharedInt32Ref.current, 0) === 1) {
+        const encoded = new TextEncoder().encode(fullText);
+        sharedUint8Ref.current.set(encoded, 16);
+        Atomics.store(sharedInt32Ref.current, 1, encoded.length);
+        Atomics.store(sharedInt32Ref.current, 0, 0);
+        Atomics.notify(sharedInt32Ref.current, 0, 1);
+        fedViaSAB = true;
       }
+    }
 
-      if (!isRunning) {
-        pendingInputRef.current += fullText;
-      }
-    },
-    [isRunning]
-  );
+    if (!fedViaSAB && workerRef.current) {
+      workerRef.current.postMessage({ type: 'INPUT', text: fullText });
+    }
+  }, []);
 
   const setMaxDepth = useCallback((depth: number) => {
     setMaxDepthState(depth);
     workerRef.current?.postMessage({ type: 'SET_MAX_DEPTH', depth });
   }, []);
 
-  const stepLine = useCallback(() => {
-    if (
-      isWaitingForInputRef.current ||
-      (sharedInt32Ref.current && Atomics.load(sharedInt32Ref.current, 0) === 1)
-    ) {
-      return;
-    }
-
-    if (!isRunningRef.current) {
-      setIsRunning(true);
-      workerRef.current?.postMessage({
-        type: 'COMPILE',
-        source: codeRef.current,
-        maxDepth: maxDepthRef.current,
-      });
-    } else {
-      workerRef.current?.postMessage({ type: 'STEP_LINE' });
-    }
-  }, []);
+  const stepLine = useCallback((codeOverride?: string) => {
+    step(codeOverride);
+  }, [step]);
 
   const feedMouseMove = useCallback((x: number, y: number) => {
     workerRef.current?.postMessage({ type: 'MOUSE_MOVE', x, y });

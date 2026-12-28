@@ -506,7 +506,7 @@ export const WebCPPRunner: React.FC<WebCPPRunnerProps> = ({
           onRun={() => engine.run()}
           onPause={engine.pause}
           onResume={engine.resume}
-          onStep={engine.step}
+          onStep={() => engine.step()}
           onStop={engine.stop}
           onReset={engine.reset}
           maxRecursionDepth={engine.maxDepth}

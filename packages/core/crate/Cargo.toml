@@ -15,7 +15,7 @@ categories = ["compilers", "wasm", "development-tools::debugging"]
 crate-type = ["cdylib", "rlib"]
 
 [features]
-default = []
+default = ["step-trace"]
 step-trace = []
 
 [dependencies]

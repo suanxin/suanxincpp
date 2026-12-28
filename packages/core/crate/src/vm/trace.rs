@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, HashMap};
 const TEMP_VAR_PREFIX: &str = "__sxc_tmp_";
 const DEFAULT_MAX_STEPS: u32 = 500;
 const HARD_MAX_STEPS: u32 = 5000;
+const HARD_MAX_SESSION_STEPS: u32 = 500_000;
 const DEFAULT_MAX_DRAWS: u32 = 2000;
 const DEFAULT_MAX_OUTPUT_CHARS: u32 = 8000;
 const DEFAULT_MAX_WALL_TIME_MS: u32 = 2000;
@@ -44,11 +45,19 @@ pub struct ResolvedTraceLimits {
 
 impl ResolvedTraceLimits {
     pub fn from_option(limits: Option<TraceLimits>) -> Self {
+        Self::from_option_with_cap(limits, HARD_MAX_STEPS)
+    }
+
+    pub fn from_option_for_session(limits: Option<TraceLimits>) -> Self {
+        Self::from_option_with_cap(limits, HARD_MAX_SESSION_STEPS)
+    }
+
+    fn from_option_with_cap(limits: Option<TraceLimits>, hard_max_steps: u32) -> Self {
         let l = limits.unwrap_or_default();
         let max_steps = l
             .max_steps
             .unwrap_or(DEFAULT_MAX_STEPS)
-            .clamp(1, HARD_MAX_STEPS);
+            .clamp(1, hard_max_steps);
         let max_draws = l.max_draws.unwrap_or(DEFAULT_MAX_DRAWS).max(1);
         let max_output_chars = l
             .max_output_chars
@@ -432,7 +441,7 @@ impl CoreTraceSession {
         self.reset();
         self.source = source.to_string();
         self.watch_vars = watch_vars.unwrap_or_default();
-        self.limits = ResolvedTraceLimits::from_option(limits);
+        self.limits = ResolvedTraceLimits::from_option_for_session(limits);
 
         let target_mode = mode_override
             .map(EngineMode::from_str_loose)
@@ -2119,7 +2128,7 @@ fn expr_may_read_stdin(expr: &Expr) -> bool {
             *op == BinaryOp::StreamIn || expr_may_read_stdin(left) || expr_may_read_stdin(right)
         }
         Expr::Call { callee, args, .. } => {
-            matches!(callee.as_str(), "getline" | "scanf")
+            matches!(callee.as_str(), "getline" | "scanf" | "getchar")
                 || args.iter().any(expr_may_read_stdin)
         }
         Expr::Unary { operand, .. } => expr_may_read_stdin(operand),

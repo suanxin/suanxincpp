@@ -79,6 +79,15 @@ export const WebCPPPlayer: React.FC<WebCPPPlayerProps> = ({
     engine.reset();
   };
 
+  const handleStep = () => {
+    sharedAudioEngine.unlock();
+    if (!engine.isRunning && code) {
+      engine.step(injectCreativePrelude(code));
+    } else {
+      engine.step();
+    }
+  };
+
   const playerContainerRef = useRef<HTMLDivElement | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showMiniOutput, setShowMiniOutput] = useState(false);
@@ -128,7 +137,7 @@ export const WebCPPPlayer: React.FC<WebCPPPlayerProps> = ({
             onResume={engine.resume}
             onStop={handleStop}
             onReset={handleReset}
-            onStep={engine.step}
+            onStep={handleStep}
             onToggleFullscreen={handleToggleFullscreen}
             isFullscreen={isFullscreen}
             variant="overlay"
@@ -166,7 +175,7 @@ export const WebCPPPlayer: React.FC<WebCPPPlayerProps> = ({
             onResume={engine.resume}
             onStop={handleStop}
             onReset={handleReset}
-            onStep={engine.step}
+            onStep={handleStep}
             onToggleFullscreen={handleToggleFullscreen}
             isFullscreen={isFullscreen}
             variant={controlsVariant}

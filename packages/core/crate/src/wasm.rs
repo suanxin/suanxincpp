@@ -1046,4 +1046,56 @@ impl WasmEngine {
         }
     }
 
- }
+}
+
+/// 纯 C++ 核心同步有状态单步会话（不依赖 SharedArrayBuffer / Atomics.wait）
+#[cfg(feature = "step-trace")]
+#[wasm_bindgen(js_name = CoreTraceSession)]
+pub struct CoreWasmTraceSession {
+    inner: crate::vm::trace::CoreTraceSession,
+}
+
+#[cfg(feature = "step-trace")]
+#[wasm_bindgen(js_class = CoreTraceSession)]
+impl CoreWasmTraceSession {
+    #[wasm_bindgen(constructor)]
+    pub fn new(max_depth: Option<usize>, mode: Option<String>) -> Self {
+        Self {
+            inner: crate::vm::trace::CoreTraceSession::new(max_depth, mode),
+        }
+    }
+
+    #[wasm_bindgen(unchecked_return_type = "TraceInitResult")]
+    pub fn init(
+        &mut self,
+        source: &str,
+        #[wasm_bindgen(unchecked_optional_param_type = "string | null")]
+        stdin: Option<String>,
+        #[wasm_bindgen(unchecked_optional_param_type = "Array<string> | null")]
+        watch_vars: Option<JsValue>,
+        #[wasm_bindgen(unchecked_optional_param_type = "TraceLimits | null")]
+        limits: Option<JsValue>,
+    ) -> JsValue {
+        let parsed_watch = parse_optional_watch_vars(watch_vars);
+        let parsed_limits = parse_optional_trace_limits(limits);
+        let res = self
+            .inner
+            .init(source, stdin.as_deref(), None, parsed_watch, parsed_limits);
+        serialize_trace_js(&res)
+    }
+
+    #[wasm_bindgen(unchecked_return_type = "TraceStepResult")]
+    pub fn next(&mut self) -> JsValue {
+        let res = self.inner.next();
+        serialize_trace_js(&res)
+    }
+
+    #[wasm_bindgen(js_name = feedInput)]
+    pub fn feed_input(&mut self, text: &str) {
+        self.inner.feed_input(text);
+    }
+
+    pub fn reset(&mut self) {
+        self.inner.reset();
+    }
+}
