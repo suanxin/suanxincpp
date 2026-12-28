@@ -474,7 +474,7 @@ export function useCreativeCPPEngine(
       }
       if (!worker) return;
       pendingStepRef.current = false;
-      const targetSource = sourceOverride !== undefined ? sourceOverride : codeRef.current;
+      const targetSource = typeof sourceOverride === 'string' ? sourceOverride : codeRef.current;
       setDiagnosticError(null);
       setFormattedError('');
       setOutput('');
@@ -562,8 +562,9 @@ export function useCreativeCPPEngine(
         Atomics.store(sharedInt32Ref.current, 2, 1);
       }
 
-      const targetSource = codeOverride !== undefined ? codeOverride : codeRef.current;
-      if (codeOverride !== undefined) {
+      const hasCodeOverride = typeof codeOverride === 'string';
+      const targetSource = hasCodeOverride ? codeOverride : codeRef.current;
+      if (hasCodeOverride) {
         setCode(codeOverride);
         codeRef.current = codeOverride;
       }
@@ -705,7 +706,7 @@ export function useCreativeCPPEngine(
   const recordTrace = useCallback(
     (sourceOverride?: string, traceOpts: RecordTraceOptions = {}): Promise<TraceBundle> => {
       const worker = workerRef.current ?? setupWorker();
-      const targetSource = sourceOverride !== undefined ? sourceOverride : codeRef.current;
+      const targetSource = typeof sourceOverride === 'string' ? sourceOverride : codeRef.current;
       const runId = ++traceRunIdRef.current;
       return new Promise<TraceBundle>((resolve, reject) => {
         pendingTraceMapRef.current.set(runId, { resolve, reject });

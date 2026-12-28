@@ -305,7 +305,7 @@ export function useWebCPPEngine(options: UseWebCPPEngineOptions = {}): WebCPPEng
     }
     if (!worker) return;
     pendingStepRef.current = false;
-    const targetSource = sourceOverride !== undefined ? sourceOverride : codeRef.current;
+    const targetSource = typeof sourceOverride === 'string' ? sourceOverride : codeRef.current;
     setDiagnosticError(null);
     setFormattedError('');
     setOutput('');
@@ -400,8 +400,9 @@ export function useWebCPPEngine(options: UseWebCPPEngineOptions = {}): WebCPPEng
         Atomics.store(sharedInt32Ref.current, 2, 1); // step_mode = true
       }
 
-      const targetSource = codeOverride !== undefined ? codeOverride : codeRef.current;
-      if (codeOverride !== undefined) {
+      const hasCodeOverride = typeof codeOverride === 'string';
+      const targetSource = hasCodeOverride ? codeOverride : codeRef.current;
+      if (hasCodeOverride) {
         setCode(codeOverride);
         codeRef.current = codeOverride;
       }

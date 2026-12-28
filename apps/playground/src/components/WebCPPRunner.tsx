@@ -615,7 +615,7 @@ export const WebCPPRunner: React.FC<WebCPPRunnerProps> = ({
           }}
           onPause={engine.pause}
           onResume={engine.resume}
-          onStep={engine.step}
+          onStep={() => engine.step()}
           onStop={() => {
             sharedAudioEngine.stopAll();
             engine.stop();

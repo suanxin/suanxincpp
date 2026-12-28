@@ -241,7 +241,7 @@ export const WebCPPMobile: React.FC<WebCPPMobileProps> = ({
                 sharedAudioEngine.stopAll();
                 engine.reset();
               }}
-              onStep={engine.step}
+              onStep={() => engine.step()}
               variant="overlay"
             />
           </div>

@@ -322,7 +322,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
 
   // 外部 code 更新同步
   useEffect(() => {
-    if (!editorViewRef.current) return;
+    if (!editorViewRef.current || typeof code !== 'string') return;
     const view = editorViewRef.current;
     const currentDoc = view.state.doc.toString();
     if (code !== currentDoc) {

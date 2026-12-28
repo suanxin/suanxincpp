@@ -110,7 +110,7 @@ export const WebCPPPlayer: React.FC<WebCPPPlayerProps> = ({
               sharedAudioEngine.stopAll();
               engine.reset();
             }}
-            onStep={engine.step}
+            onStep={() => engine.step()}
             onToggleFullscreen={handleToggleFullscreen}
             isFullscreen={isFullscreen}
             variant="overlay"
@@ -158,7 +158,7 @@ export const WebCPPPlayer: React.FC<WebCPPPlayerProps> = ({
               sharedAudioEngine.stopAll();
               engine.reset();
             }}
-            onStep={engine.step}
+            onStep={() => engine.step()}
             onToggleFullscreen={handleToggleFullscreen}
             isFullscreen={isFullscreen}
             variant={controlsVariant}
