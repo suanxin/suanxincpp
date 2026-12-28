@@ -107,12 +107,24 @@ jobs:
       - name: Build Wasm and all packages
         run: pnpm run build
 
-      - name: Type-check & validate submissions
+      - name: Type-check, validate submissions & test MCP
         run: |
           pnpm run type-check
           pnpm run validate:submissions
+          node mcp/scripts/test_mcp.mjs
 
       - name: Publish workspace packages to npm
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: pnpm -r --filter "./packages/*" publish --access public --no-git-checks
+
+      - name: Publish @suanxin/cpp-mcp to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          MCP_VER=$(node -p "require('./mcp/package.json').version")
+          if npm view "@suanxin/cpp-mcp@${MCP_VER}" version >/dev/null 2>&1; then
+            echo "ℹ️ @suanxin/cpp-mcp@${MCP_VER} 已存在于 npm，跳过重复发布。"
+          else
+            npm publish ./mcp --access public
+          fi

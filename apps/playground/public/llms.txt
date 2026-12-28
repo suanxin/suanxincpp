@@ -1,0 +1,46 @@
+# SuanxinCPP (算心 C++)
+
+> Pure-frontend, zero-backend browser C++ execution, step-debugging, and creative visualization engine powered by Rust + WebAssembly + React.
+
+- Repository: https://github.com/suanxin/suanxincpp
+- Live Playground: https://suanxin.github.io/suanxincpp/
+- Interactive Docs: https://suanxin.github.io/suanxincpp/docs/
+- License: Apache-2.0
+
+## What SuanxinCPP Is
+
+SuanxinCPP runs a deterministic C++ subset (CSP-J/S & GESP algorithms, STL containers, pointers/references, structs, templates) plus a built-in Creative engine (Turtle graphics, multi-layer 2D geometry, procedural Web Audio synthesis, 40 FPS mouse/keyboard interaction) directly in the browser with no backend server.
+
+## Packages
+
+- `@suanxin/cpp-core` — Pure C++ WebWorker Wasm runtime, `useSuanxinCPPEngine` React hook, single-step & interactive stdin support (`CoreTraceSession` + `WasmEngine`).
+- `@suanxin/cpp-creative` — Layered Canvas 2D renderer (`StageRenderer`), Web Audio synth (`CreativeAudioEngine`, `sharedAudioEngine`), `SuanxinCPPPlayer`, `useCreativeCPPEngine`.
+- `@suanxin/cpp-helper` — Embeddable interactive teaching components (`SuanxinCPPBlock`, `SuanxinCPPLabStage`, `SuanxinCPPChallenge`, `SuanxinCPPPlayerStage`, `CodeEditor`, `Terminal`) with local OJ grading and 4 Markdown fence modes (`suanxincpp-demo`, `suanxincpp-lab`, `suanxincpp-challenge`, `suanxincpp-anim`).
+- `@suanxin/cpp-examples` — 40+ lazy-loaded official C++ algorithm & creative graphics examples plus community submissions.
+- `@suanxin/cm-power-mode` — Zero-GC CodeMirror 6 particle & procedural sound extension.
+- `@suanxin/cpp-mcp` — Zero-dependency stdio MCP server exposing syntax checking, C++ execution, step-by-step variable tracing, and example/API search directly via the compiled Wasm engine.
+
+## Quick Language Reference
+
+### Supported Core C++ (CSP-J/S)
+- Headers: `<bits/stdc++.h>`, `<iostream>`, `<cstdio>`, `<iomanip>`, `<string>`, `<vector>`, `<stack>`, `<queue>`, `<map>`, `<unordered_map>`, `<algorithm>`, `<cmath>`, `<cstdlib>`, `<cstring>`, `<cctype>`, `<creative.h>`, `<turtle.h>`.
+- Types & features: `int`, `unsigned int`, `long long`, `double`, `float`, `char`, `bool`, `string`, 1D/multi-D arrays, pointers, references, `struct` with methods, function templates, `const`, `typedef`, `enum`, `#define`.
+- I/O: `cin`/`cout`, `getline(cin, s)`, `fixed`, `setprecision`, `setw`, `setfill`, `scanf`/`printf`, `sprintf`/`sscanf`, `getchar`.
+- STL & algorithms: `vector`, `stack`, `queue`, `priority_queue` (with `greater<T>`), `map`, `unordered_map`, `pair`/`make_pair`, `sort`, `reverse`, `fill`, `iota`, `lower_bound`, `upper_bound`, `unique`, `next_permutation`, `swap`, `min`, `max`, `memset`.
+
+### Creative Graphics, Turtle, Audio & Interactive Loops (`#include <creative.h>`)
+- Canvas & layers: `canvas(w, h)`, `bg(r, g, b)` / `bg("#0f172a")`, `coord(CENTER)` / `coord(SCREEN)`, `layer(id, z)`, `clear(id)`, `clearAll()`, `delay(ms)`, `wait(sec)`.
+- 2D primitives: `fill(...)`, `noFill()`, `stroke(...)`, `noStroke()`, `width(w)`, `rect(x,y,w,h[,r])`, `circle(x,y,r)`, `ellipse(x,y,rx,ry)`, `arc(x,y,r,start,sweep)`, `line(x1,y1,x2,y2)`, `point(x,y)`, `bezier(...)`, `text(str,x,y[,size])`.
+- Turtle (global or `t.` chainable): `fd`, `bk`, `lt`, `rt`, `face`/`seth`, `goto`, `moveTo`, `lineTo`, `home`, `pu`, `pd`, `color`, `c(0..15)`, `rgb(r,g,b)`, `bf`, `ef`, `o`/`oo`/`r`/`rr`/`e`/`ee`/`a`/`aa`, `dot`, `show`, `hide`, `speed(0..10)`, `getX()`, `getY()`, `getFace()`.
+- Audio (`music.` / `mu.`): `music.tone("piano"|"guzheng"|"bell"|"chip"|"sine")`, `music.vol(0..100)`, `music.tempo(bpm)`, `music.beep("C4", ms)` (non-blocking), `music.note("5+", beats)`, `music.chord("C4 E4 G4", beats)`, `music.play("1 1 5 5 6 6 5 -")`, `music.sfx("pop"|"coin"|"hit"|"win"|"fail")`.
+- Interactive frame loop (40 FPS): initialize static scene in `int main()`, then define `void update()` (or `void tick()`) using `getMX()`, `getMY()`, `isPress()`, `isClick()`, `isKey("a"|"up"|"space")`, `getKey()`, `getTime()`.
+
+## Key Documentation Links
+
+- [README (English)](https://github.com/suanxin/suanxincpp/blob/main/README.md)
+- [README (简体中文)](https://github.com/suanxin/suanxincpp/blob/main/README.zh-CN.md)
+- [Full Language & Integration Manual](https://github.com/suanxin/suanxincpp/blob/main/MANUAL.md)
+- [Interactive Teaching Components Guide](https://github.com/suanxin/suanxincpp/blob/main/docs/SUANXINCPP_INTERACTIVE_COMPONENTS.md)
+- [Community Project Submissions](https://github.com/suanxin/suanxincpp/blob/main/docs/COMMUNITY_SUBMISSIONS.md)
+- [Open-Source Agent Skill](https://github.com/suanxin/suanxincpp/tree/main/skills/suanxincpp)
+- [MCP Server (`@suanxin/cpp-mcp`)](https://github.com/suanxin/suanxincpp/tree/main/mcp)

@@ -98,6 +98,17 @@ pnpm run dev:docs
 
 ---
 
+## AI Agent 生态支持（Skill、`llms.txt` 与 MCP）
+
+本项目内置面向 AI 编程助手（Claude Code、Cursor、Antigravity、Codex 等）的完整工具链：
+
+* **仓库开发规范**：根目录 [`AGENTS.md`](./AGENTS.md)，说明目录职责、构建校验命令与核心约束。
+* **官网精简索引**：[`llms.txt`](https://suanxin.github.io/suanxincpp/llms.txt)，供 AI 快速检索语言能力与包结构。
+* **开源 Skill**：[`skills/suanxincpp/`](./skills/suanxincpp)，包含 `SKILL.md` 与 C++/创意/React 接入速查，可直接安装到主流 AI 助手中，辅助生成零报错的算心 C++ 作品。
+* **零依赖本地 MCP 服务（`@suanxin/cpp-mcp`）**：直接基于编译好的 Wasm 引擎提供语法检查、运行验证、单步变量轨迹查询与示例/API 检索，让 AI 写完代码即可自检。配置方式见 [`mcp/README.md`](./mcp/README.md)。
+
+---
+
 ## 社区作品投稿
 
 欢迎提交你用算心CPP 创作的绘图艺术、交互小游戏或算法动画至展厅 **「社区作品」** 专区：

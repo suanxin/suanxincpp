@@ -30,6 +30,7 @@
 | [`@suanxin/cpp-helper`](./packages/helper) | npm | Interactive lecture blocks (`SuanxinCPPBlock`, `LabStage`, `Challenge`, `CodeEditor`) |
 | [`@suanxin/cm-power-mode`](./packages/cm-power-mode) | npm | Zero-GC CodeMirror 6 particles, combo HUD & procedural audio extension |
 | [`@suanxin/cpp-examples`](./packages/examples) | npm | 40+ curated CSP-J/S algorithm & creative graphics C++ examples |
+| [`@suanxin/cpp-mcp`](./mcp) | npm | Zero-dependency local MCP server for AI agents (syntax check, Wasm run, step trace, API/example lookup) |
 
 ---
 
@@ -95,6 +96,17 @@ pnpm run dev:docs
   - Both apps ship `public/_headers` with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` preconfigured.
 - **GitHub Pages**:
   - Enable GitHub Pages (Source: GitHub Actions) to use [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml) automatically.
+
+---
+
+## AI Agent Integration (Skill, `llms.txt` & MCP)
+
+SuanxinCPP ships first-class resources for AI coding agents (Claude Code, Cursor, Antigravity, Codex, etc.):
+
+- **Repository guide**: [`AGENTS.md`](./AGENTS.md) for contributors and automated coding agents.
+- **Website summary**: [`llms.txt`](https://suanxin.github.io/suanxincpp/llms.txt) for concise language & package discovery.
+- **Open-source Agent Skill**: [`skills/suanxincpp/`](./skills/suanxincpp) teaches agents the exact SuanxinCPP C++/Creative/React APIs and submission rules.
+- **Local MCP Server (`@suanxin/cpp-mcp`)**: Zero-dependency stdio MCP server exposing `check_syntax`, `run_cpp`, `trace_cpp`, and `search_reference_and_examples` directly over the compiled Wasm engine. See [`mcp/README.md`](./mcp/README.md).
 
 ---
 

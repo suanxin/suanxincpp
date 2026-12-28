@@ -1,0 +1,43 @@
+{
+  "name": "@suanxin/cpp-mcp",
+  "version": "1.0.0",
+  "description": "Zero-dependency local MCP server for SuanxinCPP: syntax check, deterministic C++/Creative execution, step-by-step variable tracing, and API/example lookup powered by WebAssembly.",
+  "type": "module",
+  "bin": {
+    "suanxincpp-mcp": "./dist/cli.mjs"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/test_mcp.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "cpp",
+    "c++",
+    "wasm",
+    "suanxincpp",
+    "ai-agent"
+  ],
+  "author": "Suanxin Team",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/suanxin/suanxincpp.git",
+    "directory": "mcp"
+  },
+  "homepage": "https://github.com/suanxin/suanxincpp/tree/main/mcp",
+  "bugs": {
+    "url": "https://github.com/suanxin/suanxincpp/issues"
+  }
+}
