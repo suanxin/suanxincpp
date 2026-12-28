@@ -1,6 +1,6 @@
 # SuanxinCPP (算心 C++)
 
-> **纯前端、零后端、高性能 WebAssembly C++ 解释执行、单步调试与创意几何可视化引擎。**  
+> **算心 WebC++ 引擎与 C++ 创意引擎：纯前端、零后端的网页 C++ 解释执行、单步调试与创意几何可视化平台。**  
 > 基于 Rust + WebAssembly + React + CodeMirror 6 构建，专为信奥普及（CSP-J/S、GESP）、少儿编程启蒙、交互式讲义与在线实验台量身定制。
 
 [English](./README.md) · [完整语言与集成手册 (MANUAL.md)](./MANUAL.md) · [四大交互组件规范](./docs/SUANXINCPP_INTERACTIVE_COMPONENTS.md) · [参与贡献](./CONTRIBUTING.md)
@@ -102,7 +102,7 @@ pnpm run dev:docs
 
 欢迎提交你用算心CPP 创作的绘图艺术、交互小游戏或算法动画至展厅 **「社区作品」** 专区：
 
-* **零 Git 门槛**：在演练场点击 **「投稿作品」** 或直接填写 [作品投稿表单](https://github.com/suanxin/suanxincpp/issues/new?template=submit_project.yml)，机器人将自动用真实 Wasm 引擎编译试跑验收；维护者人工审核通过后自动建 PR 合并上线并署名。
+* **零 Git 门槛**：在演练场点击 **「投稿作品」** 或直接填写 [作品投稿表单](https://github.com/suanxin/suanxincpp/issues/new?template=submit_project.yml)，机器人将自动用算心 WebC++ 引擎编译试跑验收；维护者人工审核通过后自动建 PR 合并上线并署名。
 * **开发者 PR**：在 `packages/examples/src/community/<slug>/` 新增 `meta.json` 和 `main.cpp`（自动扫描收录，无需改总索引），本地运行 `pnpm run validate:submissions` 通过后提 PR。详见 [社区作品投稿指南](./docs/COMMUNITY_SUBMISSIONS.md)。
 
 ---

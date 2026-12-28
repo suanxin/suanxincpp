@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         ### 欢迎向算心CPP「社区作品」展厅投稿！
-        提交后机器人会自动调用 **算心 WebAssembly 引擎** 编译试跑你的代码并在下方给出验收报告。
+        提交后机器人会自动调用 **算心 WebC++ 引擎** 编译试跑你的代码并在下方给出验收报告。
         - 如果验收报错，直接**编辑本 Issue** 修正代码即可自动重检；
         - 验收通过并经维护者人工复核打上 `approved` 标签后，系统会自动创建收录 PR，合并后即上线展厅并展示你的署名与主页链接。
         - 熟悉 Git 的开发者也可以直接提 PR，规范见 [社区作品投稿指南](https://github.com/suanxin/suanxincpp/blob/main/docs/COMMUNITY_SUBMISSIONS.md)。

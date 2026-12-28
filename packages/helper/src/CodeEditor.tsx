@@ -64,6 +64,10 @@ export interface CodeEditorProps {
   theme?: 'light' | 'dark';
   onThemeChange?: (theme: 'light' | 'dark') => void;
   showThemeToggle?: boolean;
+  /** 编辑器顶栏显示的文件名，默认为 main.cpp */
+  fileName?: string;
+  /** 编辑器顶栏显示的作品/脚本名称 */
+  scriptTitle?: string;
 }
 
 // ──────────────────────────────────────────────
@@ -218,6 +222,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   theme: controlledTheme,
   onThemeChange,
   showThemeToggle = true,
+  fileName = 'main.cpp',
+  scriptTitle,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const editorViewRef = useRef<EditorView | null>(null);
@@ -484,17 +490,33 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           color: isLight ? '#475569' : 'var(--suanxincpp-text-muted, var(--wcpp-text-muted, #a39db0))',
         }}
       >
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-2 min-w-0 pr-2">
           <span
-            className="w-2.5 h-2.5 rounded-full inline-block"
+            className="w-2.5 h-2.5 rounded-full inline-block shrink-0"
             style={{ backgroundColor: isLight ? '#007a62' : 'var(--suanxincpp-primary, var(--wcpp-primary, #5ee0c1))' }}
           />
-          <span className="font-semibold" style={{ color: isLight ? '#1e293b' : 'var(--suanxincpp-text, var(--wcpp-text, #f0edf5))' }}>
-            main.cpp (C++ 代码编辑区)
+          <span
+            className="font-semibold shrink-0"
+            style={{ color: isLight ? '#1e293b' : 'var(--suanxincpp-text, var(--wcpp-text, #f0edf5))' }}
+            title={scriptTitle ? `${fileName} — ${scriptTitle}` : fileName}
+          >
+            {fileName}
           </span>
+          {scriptTitle ? (
+            <span
+              className="truncate font-sans text-[11px] opacity-85"
+              title={scriptTitle}
+            >
+              · {scriptTitle}
+            </span>
+          ) : (
+            <span className="truncate font-sans text-[11px] opacity-75">
+              (C++ 代码编辑区)
+            </span>
+          )}
         </div>
 
-        <div className="flex items-center space-x-1.5">
+        <div className="flex items-center space-x-1.5 shrink-0">
           {/* 调色主题切换按钮 */}
           {showThemeToggle && (
             <button

@@ -2848,6 +2848,15 @@ impl VirtualMachine {
                         };
                         self.memory.write(&ptr, val, span)?;
                         read_count += 1;
+                    } else {
+                        #[cfg(feature = "step-trace")]
+                        if self.recording_mode
+                            && !self.in_cond_context
+                            && self.trace_eof_policy == trace::EofPolicy::Pause
+                        {
+                            self.trace_needs_input = true;
+                            break;
+                        }
                     }
                 }
             }

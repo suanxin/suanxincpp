@@ -69,7 +69,7 @@ export const App: React.FC = () => {
           </div>
           <div>
             <h1 style={{ margin: 0, fontSize: '16px', fontWeight: 'bold' }}>suanxinCPP 官方开发文档与组件工坊</h1>
-            <p style={{ margin: 0, fontSize: '11px', color: '#94a3b8' }}>WebAssembly C++ 微内核与信奥教学组件库</p>
+            <p style={{ margin: 0, fontSize: '11px', color: '#94a3b8' }}>算心 WebC++ 引擎、C++ 创意引擎与交互教学组件库</p>
           </div>
         </div>
 
@@ -110,7 +110,7 @@ export const App: React.FC = () => {
                   <div style={{ color: '#38bdf8', fontWeight: 'bold', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Cpu size={16} /> @suanxin/cpp-core
                   </div>
-                  <p style={{ margin: 0, fontSize: '12px', color: '#cbd5e1' }}>纯前端 Wasm C++ 解释执行微内核、Web Worker 沙箱、Atomics 线程锁与单运行槽位治理。</p>
+                  <p style={{ margin: 0, fontSize: '12px', color: '#cbd5e1' }}>纯前端 WebC++ 解释执行微内核、Web Worker 沙箱、Atomics 线程锁与单运行槽位治理。</p>
                 </div>
                 <div style={{ padding: '16px', borderRadius: '8px', backgroundColor: '#1e293b', border: '1px solid #334155' }}>
                   <div style={{ color: '#c084fc', fontWeight: 'bold', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>

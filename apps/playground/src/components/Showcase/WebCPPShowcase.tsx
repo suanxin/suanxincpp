@@ -22,7 +22,7 @@ import {
 
 export interface WebCPPShowcaseProps {
   projects?: (ExampleMetadata | ExampleCode)[];
-  onForkToIDE?: (code: string) => void;
+  onForkToIDE?: (code: string, project?: ExampleMetadata | ExampleCode) => void;
 }
 
 export const WebCPPShowcase: React.FC<WebCPPShowcaseProps> = ({
@@ -326,7 +326,7 @@ export const WebCPPShowcase: React.FC<WebCPPShowcaseProps> = ({
                   <button
                     onClick={() => {
                       if (theaterCode) {
-                        onForkToIDE(theaterCode);
+                        onForkToIDE(theaterCode, theaterProject);
                         setTheaterProject(null);
                       }
                     }}
@@ -369,6 +369,8 @@ export const WebCPPShowcase: React.FC<WebCPPShowcaseProps> = ({
                       code={theaterCode}
                       onChange={() => {}}
                       readOnly={true}
+                      fileName={theaterProject.filename.split('/').pop() || 'main.cpp'}
+                      scriptTitle={theaterProject.title}
                     />
                   </div>
                 )

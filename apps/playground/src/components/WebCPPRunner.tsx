@@ -45,7 +45,10 @@ export interface WebCPPRunnerProps {
   wasmUrl?: string;
   workerFactory?: () => Worker;
   mode?: 'auto' | 'csp' | 'creative';
+  selectedExampleId?: string;
   className?: string;
+  onCodeChange?: (code: string) => void;
+  onExampleChange?: (example: ExampleMetadata | ExampleCode) => void;
   onOutput?: (text: string) => void;
   onError?: (err: string) => void;
   onFinished?: (exitCode: number) => void;
@@ -104,7 +107,10 @@ export const WebCPPRunner: React.FC<WebCPPRunnerProps> = ({
   wasmUrl,
   workerFactory,
   mode,
+  selectedExampleId: propSelectedExampleId,
   className = '',
+  onCodeChange,
+  onExampleChange,
   onOutput,
   onError,
   onFinished,
@@ -180,37 +186,59 @@ export const WebCPPRunner: React.FC<WebCPPRunnerProps> = ({
     onError,
     onFinished,
     onRequestInput: () => {
-      // 智能感应：检测到等待输入时，如果在创意模式则自动弹出控制台浮窗
-      if (engine.effectiveMode !== 'csp') {
-        setLayoutState((prev) => ({
-          ...prev,
-          floatingTerminal: {
-            ...prev.floatingTerminal,
-            isOpen: true,
-          },
-        }));
-      }
+      // 智能感应：程序等待键盘输入 (cin/scanf/getline) 时，无论算法还是创意模式，均自动弹出控制台浮窗
+      setLayoutState((prev) => ({
+        ...prev,
+        floatingTerminal: {
+          ...prev.floatingTerminal,
+          isOpen: true,
+        },
+      }));
     },
   });
 
-  const [selectedExampleId, setSelectedExampleId] = useState<string>(EXAMPLE_LIST[0].id);
+  const [selectedExampleId, setSelectedExampleId] = useState<string>(
+    propSelectedExampleId || EXAMPLE_LIST[0].id
+  );
+  const lastSyncedCodeRef = useRef<string | undefined>(undefined);
+  const loadSeqRef = useRef<number>(0);
 
-  // 初次进入页面且未指定 initialCode 时，按需异步拉取选中的范例代码
   useEffect(() => {
-    let cancelled = false;
-    if (initialCode !== undefined) {
-      engine.setCode(initialCode);
-    } else {
-      loadExampleCode(selectedExampleId).then((code) => {
-        if (!cancelled) {
-          engine.setCode(code);
-        }
-      });
-    }
     return () => {
-      cancelled = true;
+      loadSeqRef.current += 1;
     };
+  }, []);
+
+  useEffect(() => {
+    if (propSelectedExampleId && propSelectedExampleId !== selectedExampleId) {
+      setSelectedExampleId(propSelectedExampleId);
+    }
+  }, [propSelectedExampleId]);
+
+  // 初次进入页面或外部传入新代码时同步至编辑器（跳过自身刚刚回传的代码）
+  useEffect(() => {
+    if (initialCode !== undefined) {
+      if (initialCode !== lastSyncedCodeRef.current) {
+        loadSeqRef.current += 1;
+        lastSyncedCodeRef.current = initialCode;
+        engine.setCode(initialCode);
+      }
+      return;
+    }
+    const seq = ++loadSeqRef.current;
+    loadExampleCode(selectedExampleId).then((code) => {
+      if (seq !== loadSeqRef.current) return;
+      lastSyncedCodeRef.current = code;
+      engine.setCode(code);
+      onCodeChange?.(code);
+    });
   }, [initialCode]);
+
+  const handleEditorCodeChange = (nextCode: string) => {
+    lastSyncedCodeRef.current = nextCode;
+    engine.setCode(nextCode);
+    onCodeChange?.(nextCode);
+  };
 
   // 诊断报错定位
   const [targetJumpLine, setTargetJumpLine] = useState<{
@@ -280,10 +308,16 @@ export const WebCPPRunner: React.FC<WebCPPRunnerProps> = ({
   }, [activeDrag, layoutState.debuggerDock, isEditorOnLeft]);
 
   const handleSelectExample = async (ex: ExampleMetadata | ExampleCode) => {
+    const seq = ++loadSeqRef.current;
+    sharedAudioEngine.stopAll();
     engine.reset();
     setSelectedExampleId(ex.id);
     const code = 'loadCode' in ex && ex.loadCode ? await ex.loadCode() : await loadExampleCode(ex.id);
+    if (seq !== loadSeqRef.current) return;
+    lastSyncedCodeRef.current = code;
     engine.setCode(code);
+    onExampleChange?.(ex);
+    onCodeChange?.(code);
   };
 
   // 布局复位
@@ -327,6 +361,12 @@ export const WebCPPRunner: React.FC<WebCPPRunnerProps> = ({
   const isDebuggerUnderEditor = isDebuggerVisible && layoutState.debuggerDock === 'editor-bottom';
   const isDebuggerUnderCanvas = isDebuggerVisible && layoutState.debuggerDock === 'canvas-bottom';
 
+  const activeExample = EXAMPLE_LIST.find((item) => item.id === selectedExampleId);
+  const editorFileName = activeExample
+    ? activeExample.filename.split('/').pop() || 'main.cpp'
+    : 'main.cpp';
+  const editorScriptTitle = activeExample?.title;
+
   // ── 渲染代码编辑器面板 ──
   const renderEditorPanel = () => (
     <div
@@ -344,11 +384,13 @@ export const WebCPPRunner: React.FC<WebCPPRunnerProps> = ({
           >
             <CodeEditor
               code={engine.code}
-              onChange={engine.setCode}
+              onChange={handleEditorCodeChange}
               currentLine={engine.currentLine}
               diagnosticError={engine.diagnosticError}
               targetJumpLine={targetJumpLine}
               readOnly={readOnly}
+              fileName={editorFileName}
+              scriptTitle={editorScriptTitle}
             />
           </div>
 
@@ -383,11 +425,13 @@ export const WebCPPRunner: React.FC<WebCPPRunnerProps> = ({
         <div className="w-full h-full min-h-0 overflow-hidden">
           <CodeEditor
             code={engine.code}
-            onChange={engine.setCode}
+            onChange={handleEditorCodeChange}
             currentLine={engine.currentLine}
             diagnosticError={engine.diagnosticError}
             targetJumpLine={targetJumpLine}
             readOnly={readOnly}
+            fileName={editorFileName}
+            scriptTitle={editorScriptTitle}
           />
         </div>
       )}

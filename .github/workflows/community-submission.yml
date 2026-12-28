@@ -222,7 +222,7 @@ jobs:
               '',
               `Closes #${issueNumber}`,
               '',
-              '已在自动建 PR 流程中通过：Wasm 引擎试跑验收 + TypeScript 全量类型检查 + `@suanxin/cpp-examples` 与演练场生产构建。',
+              '已在自动建 PR 流程中通过：算心 WebC++ 引擎试跑验收 + TypeScript 全量类型检查 + `@suanxin/cpp-examples` 与演练场生产构建。',
               '',
               '---',
               report,

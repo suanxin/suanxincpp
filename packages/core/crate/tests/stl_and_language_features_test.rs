@@ -147,3 +147,46 @@ fn test_ast_node_stepping_and_active_span() {
     assert!(!matches!(res, StepResult::Error(_)));
     assert!(vm.active_span.start_line > 0);
 }
+
+#[test]
+fn test_trace_session_pauses_on_scanf_and_resumes() {
+    use suanxincpp_core::vm::trace::{CoreTraceSession, EofPolicy, TraceLimits, TraceStepResult};
+
+    let code = r#"
+        #include <cstdio>
+        using namespace std;
+        int main() {
+            int a = 0;
+            double b = 0.0;
+            scanf("%d %lf", &a, &b);
+            printf("read:%d %.2f\n", a, b);
+            return 0;
+        }
+    "#;
+    let mut session = CoreTraceSession::new(Some(1000), Some("auto".to_string()));
+    let limits = TraceLimits {
+        eof_policy: Some(EofPolicy::Pause),
+        ..TraceLimits::default()
+    };
+    let init_res = session.init(code, Some(""), None, None, Some(limits));
+    assert!(matches!(init_res, suanxincpp_core::vm::trace::TraceInitResult::Ready { .. }));
+
+    let mut paused = false;
+    let mut final_stdout = String::new();
+    for _ in 0..30 {
+        match session.next() {
+            TraceStepResult::NeedsInput { .. } => {
+                paused = true;
+                session.feed_input("42 3.14\n");
+            }
+            TraceStepResult::Finished { stdout, .. } => {
+                final_stdout = stdout;
+                break;
+            }
+            TraceStepResult::Step { .. } => {}
+            other => panic!("unexpected trace result: {:?}", other),
+        }
+    }
+    assert!(paused, "scanf should pause with NeedsInput under EofPolicy::Pause");
+    assert!(final_stdout.contains("read:42 3.14"), "got stdout: {}", final_stdout);
+}

@@ -73,7 +73,7 @@ export interface WebCPPEngineActions {
   setCode: (code: string) => void;
   setMaxDepth: (depth: number) => void;
   setMode: (mode: 'auto' | 'csp' | 'creative') => void;
-  run: (sourceOverride?: string) => void;
+  run: (sourceOverride?: string, inputOverride?: string) => void;
   pause: () => void;
   resume: () => void;
   step: (sourceOverride?: string) => void;
@@ -156,6 +156,10 @@ export function useWebCPPEngine(options: UseWebCPPEngineOptions = {}): WebCPPEng
   const sharedInt32Ref = useRef<Int32Array | null>(null);
   const sharedUint8Ref = useRef<Uint8Array | null>(null);
   const pendingInputRef = useRef<string>(defaultInput || '');
+  const defaultInputRef = useRef<string>(defaultInput || '');
+  useEffect(() => {
+    defaultInputRef.current = defaultInput || '';
+  }, [defaultInput]);
   const pendingStepRef = useRef<boolean>(false);
 
   // 避免在闭包中读取旧的回调函数引用
@@ -223,6 +227,7 @@ export function useWebCPPEngine(options: UseWebCPPEngineOptions = {}): WebCPPEng
             setEffectiveMode(msg.effectiveMode);
           }
           if (!msg.success) {
+            isRunningRef.current = false;
             setIsRunning(false);
             setIsPaused(false);
             pendingStepRef.current = false;
@@ -285,10 +290,13 @@ export function useWebCPPEngine(options: UseWebCPPEngineOptions = {}): WebCPPEng
           setCallStack(msg.callStack);
           if (msg.status === 'paused') {
             setIsPaused(true);
+          } else if (msg.status === 'running') {
+            setIsPaused(false);
           }
           break;
 
         case 'REQUEST_INPUT':
+          isWaitingForInputRef.current = true;
           setIsWaitingForInput(true);
           callbacksRef.current.onRequestInput?.();
           break;
@@ -335,6 +343,8 @@ export function useWebCPPEngine(options: UseWebCPPEngineOptions = {}): WebCPPEng
         }
 
         case 'FINISHED':
+          isRunningRef.current = false;
+          isWaitingForInputRef.current = false;
           setIsRunning(false);
           setIsPaused(false);
           setIsWaitingForInput(false);
@@ -343,6 +353,8 @@ export function useWebCPPEngine(options: UseWebCPPEngineOptions = {}): WebCPPEng
           break;
 
         case 'ERROR':
+          isRunningRef.current = false;
+          isWaitingForInputRef.current = false;
           setIsRunning(false);
           setIsPaused(false);
           setIsWaitingForInput(false);
@@ -376,7 +388,7 @@ export function useWebCPPEngine(options: UseWebCPPEngineOptions = {}): WebCPPEng
   }, [wasmUrl, workerFactory]);
 
   // 运行程序 (若当前有未完成的运行循环，强制终止并重启 Worker 保证干净执行)
-  const run = useCallback((sourceOverride?: string) => {
+  const run = useCallback((sourceOverride?: string, inputOverride?: string) => {
     let worker = workerRef.current;
     if (isRunningRef.current && worker) {
       worker.terminate();
@@ -384,7 +396,13 @@ export function useWebCPPEngine(options: UseWebCPPEngineOptions = {}): WebCPPEng
     }
     if (!worker) return;
     pendingStepRef.current = false;
+    if (inputOverride !== undefined) {
+      pendingInputRef.current = inputOverride;
+    } else if (!pendingInputRef.current && defaultInputRef.current) {
+      pendingInputRef.current = defaultInputRef.current;
+    }
     const targetSource = sourceOverride !== undefined ? sourceOverride : codeRef.current;
+    isRunningRef.current = true;
     setDiagnosticError(null);
     setFormattedError('');
     setOutput('');
@@ -457,6 +475,7 @@ export function useWebCPPEngine(options: UseWebCPPEngineOptions = {}): WebCPPEng
       let worker = workerRef.current;
       if (!worker) return;
       pendingStepRef.current = true;
+      isRunningRef.current = true;
       setDiagnosticError(null);
       setFormattedError('');
       setOutput('');
@@ -510,6 +529,8 @@ export function useWebCPPEngine(options: UseWebCPPEngineOptions = {}): WebCPPEng
     } else {
       workerRef.current?.postMessage({ type: 'STOP' });
     }
+    isRunningRef.current = false;
+    isWaitingForInputRef.current = false;
     setIsRunning(false);
     setIsPaused(false);
     setIsWaitingForInput(false);
@@ -529,7 +550,14 @@ export function useWebCPPEngine(options: UseWebCPPEngineOptions = {}): WebCPPEng
   const sendInput = useCallback((text: string) => {
     const fullText = text.endsWith('\n') ? text : text + '\n';
     setOutput((prev) => prev + fullText);
+    isWaitingForInputRef.current = false;
     setIsWaitingForInput(false);
+
+    // 未处于运行态时仅缓存为预置输入，避免在未编译前向 Worker 提前发送被吞掉或重复消费
+    if (!isRunningRef.current) {
+      pendingInputRef.current += fullText;
+      return;
+    }
 
     let fedViaSAB = false;
     // 1. 若 Worker 处于 SharedArrayBuffer 挂起等待状态，通过 Atomics 写入并唤醒
@@ -549,12 +577,7 @@ export function useWebCPPEngine(options: UseWebCPPEngineOptions = {}): WebCPPEng
     if (!fedViaSAB && workerRef.current) {
       workerRef.current.postMessage({ type: 'INPUT', text: fullText });
     }
-
-    // 3. 若当前未处于运行状态，记录为预置输入
-    if (!isRunning) {
-      pendingInputRef.current += fullText;
-    }
-  }, [isRunning]);
+  }, []);
 
   const setMaxDepth = useCallback((depth: number) => {
     setMaxDepthState(depth);
@@ -567,11 +590,16 @@ export function useWebCPPEngine(options: UseWebCPPEngineOptions = {}): WebCPPEng
     }
 
     if (!isRunningRef.current) {
+      pendingStepRef.current = true;
+      isRunningRef.current = true;
       setIsRunning(true);
+      setIsPaused(true);
       workerRef.current?.postMessage({
         type: 'COMPILE',
         source: codeRef.current,
         maxDepth: maxDepthRef.current,
+        mode: modeRef.current,
+        interactive: interactiveRef.current,
       });
     } else {
       workerRef.current?.postMessage({ type: 'STEP_LINE' });

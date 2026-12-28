@@ -172,7 +172,7 @@ export const SubmitProjectModal: React.FC<SubmitProjectModalProps> = ({
               <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 text-slate-300 leading-relaxed space-y-1">
                 <p className="font-semibold text-emerald-300">投稿流程（全程只需 1 分钟）</p>
                 <p>1. 填写下方作品信息，点击「前往 GitHub 提交作品」打开官方投稿表单。</p>
-                <p>2. 提交后，机器人会自动调用算心 Wasm 引擎试跑验收并在帖子下回复体检报告。</p>
+                <p>2. 提交后，机器人会自动调用算心 WebC++ 引擎试跑验收并在帖子下回复体检报告。</p>
                 <p>3. 维护者人工审核通过后自动合并上线展厅「社区作品」专区，并展示你的 GitHub 署名。</p>
               </div>
 

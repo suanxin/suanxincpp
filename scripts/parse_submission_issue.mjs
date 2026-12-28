@@ -224,7 +224,7 @@ export function formatMarkdownReport(extracted, validation, issueNumber) {
   } else {
     lines.push(
       '',
-      `> 感谢投稿！本作品已通过算心 Wasm 引擎自动编译试跑。仓库维护者人工复核后，只需给本 Issue 打上 \`approved\` 标签，系统将自动生成收录 PR（关联 #${issueNumber || 'N/A'}）并在合并后上线「社区作品」展厅。`
+      `> 感谢投稿！本作品已通过算心 WebC++ 引擎自动编译试跑。仓库维护者人工复核后，只需给本 Issue 打上 \`approved\` 标签，系统将自动生成收录 PR（关联 #${issueNumber || 'N/A'}）并在合并后上线「社区作品」展厅。`
     );
   }
 

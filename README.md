@@ -1,6 +1,6 @@
 # SuanxinCPP (算心 C++)
 
-> **Pure-frontend, zero-backend, WebAssembly C++ execution, step-debugging, and creative visualization engine.**  
+> **Suanxin WebC++ Engine & C++ Creative Engine — pure-frontend, zero-backend browser C++ execution, step-debugging, and creative visualization.**  
 > Built with Rust + WebAssembly + React + CodeMirror 6 for Informatics Olympiad (CSP-J/S) education, interactive tutorials, and creative coding.
 
 [简体中文](./README.zh-CN.md) · [Language & Integration Manual (中文手册)](./MANUAL.md) · [Interactive Components Guide](./docs/SUANXINCPP_INTERACTIVE_COMPONENTS.md) · [Contributing](./CONTRIBUTING.md)
@@ -102,7 +102,7 @@ pnpm run dev:docs
 
 Share your own C++ graphics, music, or algorithm projects in the Playground's **Community** tab!
 
-- **No Git required**: Click **投稿作品** in the Playground or open the [Submit a C++ Project form](https://github.com/suanxin/suanxincpp/issues/new?template=submit_project.yml). A GitHub Action automatically validates your code with the real Wasm engine.
+- **No Git required**: Click **投稿作品** in the Playground or open the [Submit a C++ Project form](https://github.com/suanxin/suanxincpp/issues/new?template=submit_project.yml). A GitHub Action automatically validates your code with the Suanxin WebC++ engine.
 - **Via Pull Request**: Add `packages/examples/src/community/<slug>/{meta.json, main.cpp}` (zero merge conflicts with the index) and run `pnpm run validate:submissions`. See [docs/COMMUNITY_SUBMISSIONS.md](./docs/COMMUNITY_SUBMISSIONS.md).
 
 ---

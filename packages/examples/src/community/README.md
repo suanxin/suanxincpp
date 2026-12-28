@@ -19,4 +19,4 @@ packages/examples/src/community/<your-project-slug>/
 pnpm run validate:submissions
 ```
 
-脚本会自动检查目录命名、`meta.json` 字段、源码体积，并调用真实 WebAssembly 引擎编译试跑你的作品。
+脚本会自动检查目录命名、`meta.json` 字段、源码体积，并调用算心 WebC++ 引擎编译试跑你的作品。

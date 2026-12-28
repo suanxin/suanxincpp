@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useWebCPPEngine } from '../../hooks/useWebCPPEngine';
 import { StageRenderer, sharedAudioEngine } from '@suanxin/cpp-creative';
 import { CodeEditor } from '../CodeEditor';
 import { Terminal } from '../Terminal';
 import { PlayerControls } from '../PlayerControls';
-import { EXAMPLE_LIST, ExampleMetadata, ExampleCode, getOrLoadExampleCode } from '../../examples';
+import { EXAMPLE_LIST, ExampleMetadata, ExampleCode, getOrLoadExampleCode } from '@suanxin/cpp-examples';
 import {
   Play,
   RotateCcw,
@@ -22,6 +22,8 @@ export interface WebCPPMobileProps {
   initialCode?: string;
   defaultInput?: string;
   exampleProject?: ExampleMetadata | ExampleCode;
+  onCodeChange?: (code: string) => void;
+  onExampleChange?: (example: ExampleMetadata | ExampleCode, loadedCode: string) => void;
   onShare?: () => void;
 }
 
@@ -29,14 +31,22 @@ export const WebCPPMobile: React.FC<WebCPPMobileProps> = ({
   initialCode,
   defaultInput = '',
   exampleProject = EXAMPLE_LIST[0],
+  onCodeChange,
+  onExampleChange,
 }) => {
+  // 当前展示作品（支持在移动端顶栏直接下拉切换）
+  const [activeProject, setActiveProject] = useState<ExampleMetadata | ExampleCode>(exampleProject);
+  const lastSyncedCodeRef = useRef<string | undefined>(undefined);
+  const hasBootstrappedRef = useRef<boolean>(false);
+  const loadSeqRef = useRef<number>(0);
+
   // 控制台弹窗状态：与电脑端保持一致，默认最小化 (false)
   const [isTerminalOpen, setIsTerminalOpen] = useState(false);
 
   // 核心解耦引擎驱动：智能感应 onRequestInput 时自动弹出控制台
   const engine = useWebCPPEngine({
     initialCode: initialCode || '',
-    defaultInput,
+    defaultInput: activeProject.defaultInput ?? defaultInput,
     autoRun: false,
     onRequestInput: () => {
       // 智能感应：程序等待键盘输入 (cin/scanf) 时，自动唤起控制台弹窗
@@ -44,47 +54,103 @@ export const WebCPPMobile: React.FC<WebCPPMobileProps> = ({
     },
   });
 
-  // 异步按需拉取代码并自动运行
+  // 外部传入 exampleProject 变化时同步标题与状态
   useEffect(() => {
-    let cancelled = false;
-    if (initialCode) {
-      engine.setCode(initialCode);
-      engine.run(initialCode);
-    } else {
-      getOrLoadExampleCode(exampleProject).then((loadedCode) => {
-        if (!cancelled) {
-          engine.setCode(loadedCode);
-          engine.run(loadedCode);
-        }
-      });
-    }
+    setActiveProject(exampleProject);
+  }, [exampleProject]);
+
+  // 挂载/卸载生命周期：兼容 React 18 StrictMode 重挂载并清理残余音频与异步竞态
+  useEffect(() => {
     return () => {
-      cancelled = true;
+      loadSeqRef.current += 1;
+      hasBootstrappedRef.current = false;
+      sharedAudioEngine.stopAll();
     };
-  }, [initialCode, exampleProject]);
+  }, []);
+
+  // 初次进入移动端或外部代码变更时同步并自动运行（跳过移动端自身编辑回传的代码）
+  useEffect(() => {
+    if (initialCode !== undefined) {
+      if (!hasBootstrappedRef.current || initialCode !== lastSyncedCodeRef.current) {
+        hasBootstrappedRef.current = true;
+        loadSeqRef.current += 1;
+        lastSyncedCodeRef.current = initialCode;
+        engine.setCode(initialCode);
+        engine.run(initialCode, activeProject.defaultInput ?? defaultInput);
+      }
+      return;
+    }
+
+    if (hasBootstrappedRef.current) return;
+    hasBootstrappedRef.current = true;
+    const seq = ++loadSeqRef.current;
+    getOrLoadExampleCode(activeProject).then((loadedCode) => {
+      if (seq !== loadSeqRef.current) return;
+      lastSyncedCodeRef.current = loadedCode;
+      engine.setCode(loadedCode);
+      onCodeChange?.(loadedCode);
+      engine.run(loadedCode, activeProject.defaultInput ?? defaultInput);
+    });
+  }, [initialCode]);
+
+  // 在移动端顶栏下拉切换任意作品
+  const handleSelectProject = async (projectId: string) => {
+    const target = EXAMPLE_LIST.find((item) => item.id === projectId);
+    if (!target) return;
+    const seq = ++loadSeqRef.current;
+    hasBootstrappedRef.current = true;
+    sharedAudioEngine.unlock();
+    sharedAudioEngine.stopAll();
+    engine.reset();
+    setActiveProject(target);
+    const loadedCode = await getOrLoadExampleCode(target);
+    if (seq !== loadSeqRef.current) return;
+    lastSyncedCodeRef.current = loadedCode;
+    engine.setCode(loadedCode);
+    onExampleChange?.(target, loadedCode);
+    setActiveTab('canvas');
+    engine.run(loadedCode, target.defaultInput || '');
+  };
+
+  // 移动端编辑器修改代码并同步回外层
+  const handleMobileCodeChange = (nextCode: string) => {
+    lastSyncedCodeRef.current = nextCode;
+    engine.setCode(nextCode);
+    onCodeChange?.(nextCode);
+  };
 
   // 顶部全屏 Tab 切换: 'canvas' (画布全屏) | 'editor' (代码编辑器全屏)
   const [activeTab, setActiveTab] = useState<'canvas' | 'editor'>('canvas');
 
   // 当用户在代码编辑器调整参数后点击运行，自动切换到画布全屏欣赏渲染成果
   const handleRunWithAutoSwitch = () => {
+    sharedAudioEngine.unlock();
+    sharedAudioEngine.stopAll();
     engine.run();
     setActiveTab('canvas');
   };
 
   return (
     <div className="relative flex flex-col w-full h-full bg-slate-950 text-slate-100 overflow-hidden select-none">
-      {/* ── 移动端顶栏 (48px)：作品标题、全屏 Tab 与控制台胶囊 ── */}
-      <header className="flex items-center justify-between px-3 py-2 bg-slate-900 border-b border-slate-800 shrink-0">
-        <div className="flex items-center space-x-2 min-w-0 pr-2">
+      {/* ── 移动端顶栏 (48px)：作品下拉切换、全屏 Tab 与控制台胶囊 ── */}
+      <header className="flex items-center justify-between px-3 py-2 bg-slate-900 border-b border-slate-800 shrink-0 gap-2">
+        <div className="flex items-center space-x-2 min-w-0 flex-1">
           <div className="w-6 h-6 rounded-lg bg-emerald-600 flex items-center justify-center font-bold text-[11px] font-mono text-white shrink-0">
             C++
           </div>
-          <div className="truncate">
-            <h1 className="text-xs font-bold text-white truncate">
-              {exampleProject.title}
-            </h1>
-          </div>
+          <select
+            value={activeProject.id}
+            onChange={(e) => handleSelectProject(e.target.value)}
+            title="切换移动端演示作品"
+            aria-label="切换移动端演示作品"
+            className="min-w-0 flex-1 max-w-full bg-slate-950/80 border border-slate-700/80 hover:border-emerald-500/60 rounded-lg px-2 py-1 text-xs font-bold text-white outline-none cursor-pointer truncate"
+          >
+            {EXAMPLE_LIST.map((item) => (
+              <option key={item.id} value={item.id} className="bg-slate-900 text-slate-100">
+                {item.source === 'community' ? `[社区] ${item.title}` : item.title}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="flex items-center space-x-2 shrink-0">
@@ -187,10 +253,12 @@ export const WebCPPMobile: React.FC<WebCPPMobileProps> = ({
             <div className="flex-1 min-h-0">
               <CodeEditor
                 code={engine.code}
-                onChange={engine.setCode}
+                onChange={handleMobileCodeChange}
                 currentLine={engine.currentLine}
                 diagnosticError={engine.diagnosticError}
                 readOnly={false}
+                fileName={activeProject.filename.split('/').pop() || 'main.cpp'}
+                scriptTitle={activeProject.title}
               />
             </div>
 

@@ -13,7 +13,7 @@
 1. 在 [在线演练场](https://suanxin.github.io/suanxincpp/) 写好并运行测试你的 C++ 作品。
 2. 点击顶部工具栏或展厅右上角的 **「投稿作品」** 按钮（或直接打开 [作品投稿表单](https://github.com/suanxin/suanxincpp/issues/new?template=submit_project.yml)）。
 3. 填写标题、分类、简介并贴入源码，勾选原创与 **Apache-2.0** 开源声明后提交。
-4. **自动引擎体检**：提交后约 1 分钟，GitHub 机器人会自动调用算心 Wasm 引擎编译并试跑你的作品，在 Issue 下方给出详细报告（模式、绘制指令数、帧交互、音频、输出摘要及错误行号）。
+4. **自动引擎体检**：提交后约 1 分钟，GitHub 机器人会自动调用算心 WebC++ 引擎编译并试跑你的作品，在 Issue 下方给出详细报告（模式、绘制指令数、帧交互、音频、输出摘要及错误行号）。
    - 如果有报错，**直接编辑该 Issue** 修正即可自动重检。
 5. **维护者审核上线**：仓库维护者人工复核后，会给该 Issue 打上 `approved` 标签；系统将自动生成收录 PR，合并后自动部署上线至展厅「社区作品」专区。
 
@@ -73,7 +73,7 @@ packages/examples/src/community/<your-slug>/
 #### 4. 本地一键自检并提交 PR
 
 ```bash
-# 运行社区作品结构校验 + 真实 Wasm 引擎编译试跑
+# 运行社区作品结构校验 + 算心 WebC++ 引擎编译试跑
 pnpm run validate:submissions
 
 # 可选：启动本地演练场查看实际封面与运行效果
