@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/suanxin/suanxincpp/packages/examples/src/community/meta.schema.json",
+  "title": "SuanxinCPP Community Submission Metadata",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "category", "description", "author", "license"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{1,47}$",
+      "description": "必须与所在目录名一致的小写短标识，如 starry-piano"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60,
+      "description": "作品展示标题"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "创意交互",
+        "算法动画",
+        "少儿编程海龟绘图",
+        "分形与几何艺术",
+        "算法与数学",
+        "STL 与常用算法",
+        "基础语法",
+        "输入输出"
+      ],
+      "description": "作品分类"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 240,
+      "description": "作品简介与玩法/算法亮点说明"
+    },
+    "author": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50,
+      "description": "作者署名，推荐填写 GitHub 用户名（如 @alice）或昵称"
+    },
+    "authorUrl": {
+      "type": "string",
+      "pattern": "^https://",
+      "maxLength": 200,
+      "description": "可选，作者主页或 GitHub 个人链接（必须为 https://）"
+    },
+    "license": {
+      "type": "string",
+      "enum": ["Apache-2.0", "MIT"],
+      "description": "开源协议，推荐使用 Apache-2.0"
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 20
+      },
+      "description": "可选，最多 5 个简短标签"
+    },
+    "defaultInput": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "可选，若程序需要 cin/scanf 输入，提供默认演示输入数据"
+    },
+    "createdAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "description": "可选，提交日期 YYYY-MM-DD"
+    }
+  }
+}

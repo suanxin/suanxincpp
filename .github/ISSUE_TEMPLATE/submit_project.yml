@@ -1,0 +1,97 @@
+name: "作品投稿 / Submit a C++ Project"
+description: "向算心CPP 展厅「社区作品」专区投稿你的 C++ 创意绘图、交互游戏或算法动画作品（无需懂 Git，自动引擎试跑验收）"
+title: "[作品投稿]: "
+labels: ["community-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### 欢迎向算心CPP「社区作品」展厅投稿！
+        提交后机器人会自动调用 **算心 WebAssembly 引擎** 编译试跑你的代码并在下方给出验收报告。
+        - 如果验收报错，直接**编辑本 Issue** 修正代码即可自动重检；
+        - 验收通过并经维护者人工复核打上 `approved` 标签后，系统会自动创建收录 PR，合并后即上线展厅并展示你的署名与主页链接。
+        - 熟悉 Git 的开发者也可以直接提 PR，规范见 [社区作品投稿指南](https://github.com/suanxin/suanxincpp/blob/main/docs/COMMUNITY_SUBMISSIONS.md)。
+
+  - type: input
+    id: project_title
+    attributes:
+      label: 作品标题 / Project Title
+      description: 简明有辨识度的作品名称（2~60 字）
+      placeholder: "例如：星空电子钢琴 / 贪吃蛇大作战 / 曼德勃罗集分形"
+    validations:
+      required: true
+
+  - type: input
+    id: slug
+    attributes:
+      label: 作品英文标识 / Project Slug（选填）
+      description: 仅限小写字母、数字和连字符（2~48 位，如 `starry-piano`）；留空将自动生成
+      placeholder: "starry-piano"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: 作品分类 / Category
+      description: 选择最贴合的作品分类
+      options:
+        - 创意交互
+        - 算法动画
+        - 少儿编程海龟绘图
+        - 分形与几何艺术
+        - 算法与数学
+        - STL 与常用算法
+        - 基础语法
+        - 输入输出
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 作品简介 / Description
+      description: 介绍作品效果、操作方式或核心算法思路（5~240 字），会直接显示在展厅卡片上
+      placeholder: "例如：使用 canvas()、isKey() 与 music.beep() 实现的复古打砖块小游戏，左右方向键控制挡板。"
+    validations:
+      required: true
+
+  - type: input
+    id: tags
+    attributes:
+      label: 标签 / Tags（选填）
+      description: 最多 5 个关键词，用英文逗号或空格分隔
+      placeholder: "音乐, 交互, 鼠标"
+    validations:
+      required: false
+
+  - type: textarea
+    id: default_input
+    attributes:
+      label: 默认控制台输入 / Default Input（选填）
+      description: 如果作品使用 cin / scanf 读取数据，请填写一组可直接运行的默认输入，便于展厅自动生成预览
+      placeholder: "例如：\n5\n1 2 3 4 5"
+    validations:
+      required: false
+
+  - type: textarea
+    id: code
+    attributes:
+      label: C++ 源代码 / C++ Source Code
+      description: 粘贴完整可运行的单文件 C++ 源码（上限 64 KB）。建议先在在线演练场运行确认效果无误后再提交。
+      render: cpp
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: agreement
+    attributes:
+      label: 开源与原创声明 / License & Originality
+      description: 社区作品必须满足以下全部条件才能被收录：
+      options:
+        - label: 本作品为本人原创，或已取得原作者合法授权且不侵犯第三方版权
+          required: true
+        - label: 本人同意按 Apache-2.0 开源协议向社区公开并展示本作品代码
+          required: true
+        - label: 代码已在线测试通过，不包含恶意死循环、广告或违规内容
+          required: true

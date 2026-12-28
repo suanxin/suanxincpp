@@ -98,6 +98,15 @@ pnpm run dev:docs
 
 ---
 
+## 社区作品投稿
+
+欢迎提交你用算心CPP 创作的绘图艺术、交互小游戏或算法动画至展厅 **「社区作品」** 专区：
+
+* **零 Git 门槛**：在演练场点击 **「投稿作品」** 或直接填写 [作品投稿表单](https://github.com/suanxin/suanxincpp/issues/new?template=submit_project.yml)，机器人将自动用真实 Wasm 引擎编译试跑验收；维护者人工审核通过后自动建 PR 合并上线并署名。
+* **开发者 PR**：在 `packages/examples/src/community/<slug>/` 新增 `meta.json` 和 `main.cpp`（自动扫描收录，无需改总索引），本地运行 `pnpm run validate:submissions` 通过后提 PR。详见 [社区作品投稿指南](./docs/COMMUNITY_SUBMISSIONS.md)。
+
+---
+
 ## 开源协议 (License)
 
 本项目基于 **[Apache License 2.0](./LICENSE)** 开源发布。品牌与署名声明请参阅 [NOTICE](./NOTICE)。

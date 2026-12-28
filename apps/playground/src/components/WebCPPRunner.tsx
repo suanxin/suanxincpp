@@ -4,9 +4,10 @@ import { StageRenderer, sharedAudioEngine } from '@suanxin/cpp-creative';
 import { Terminal } from './Terminal';
 import { DebuggerPanel } from './DebuggerPanel';
 import { Toolbar } from './Toolbar';
+import { SubmitProjectModal } from './Showcase/SubmitProjectModal';
 import { FloatingWindow } from './FloatingWindow';
 import { DiagnosticDialog } from './DiagnosticDialog';
-import { ExampleMetadata, ExampleCode, EXAMPLE_LIST, loadExampleCode } from '../examples';
+import { ExampleMetadata, ExampleCode, EXAMPLE_LIST, loadExampleCode } from '@suanxin/cpp-examples';
 import { useWebCPPEngine } from '../hooks/useWebCPPEngine';
 import {
   LayoutState,
@@ -122,6 +123,7 @@ export const WebCPPRunner: React.FC<WebCPPRunnerProps> = ({
   // ──────────────────────────────────────────
   const [assets, setAssets] = useState<Record<string, string>>({});
   const [showAssetDrawer, setShowAssetDrawer] = useState(false);
+  const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -589,6 +591,7 @@ export const WebCPPRunner: React.FC<WebCPPRunnerProps> = ({
           onModeChange={engine.setMode}
           onToggleAssets={() => setShowAssetDrawer((prev) => !prev)}
           assetCount={Object.keys(assets).length}
+          onSubmitProject={() => setShowSubmitModal(true)}
         />
       )}
 
@@ -961,6 +964,13 @@ export const WebCPPRunner: React.FC<WebCPPRunnerProps> = ({
           </div>
         </div>
       )}
+
+      {/* 投稿当前代码到社区作品展厅弹窗 */}
+      <SubmitProjectModal
+        isOpen={showSubmitModal}
+        onClose={() => setShowSubmitModal(false)}
+        initialCode={engine.code}
+      />
     </div>
   );
 };

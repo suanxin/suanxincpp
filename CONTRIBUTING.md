@@ -39,7 +39,19 @@ pnpm run type-check
 
 # Full Wasm + package + app build
 pnpm run build
+
+# Validate community project submissions with the Wasm engine
+pnpm run validate:submissions
 ```
+
+## Submitting a Community C++ Project
+
+Want to share your C++ artwork, algorithm visualization, or interactive game in the Playground's **Community** showcase?
+
+- **No Git required**: Submit directly via the [Project Submission Form](https://github.com/suanxin/suanxincpp/issues/new?template=submit_project.yml) (our workflow automatically runs the Wasm engine to validate your code).
+- **Via Pull Request**: Add `packages/examples/src/community/<slug>/{meta.json, main.cpp}` and run `pnpm run validate:submissions`.
+
+See [docs/COMMUNITY_SUBMISSIONS.md](./docs/COMMUNITY_SUBMISSIONS.md) for the complete specification.
 
 ## Project Structure
 

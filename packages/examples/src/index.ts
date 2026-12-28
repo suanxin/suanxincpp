@@ -14,6 +14,34 @@ export interface ExampleMetadata {
   description: string;
   filename: string;
   defaultInput?: string;
+  /** 来源区分：official 为官方精选，community 为社区投稿 */
+  source?: 'official' | 'community';
+  /** 作者显示名（如 @username） */
+  author?: string;
+  /** 作者主页链接（如 https://github.com/username） */
+  authorUrl?: string;
+  /** 开源协议（社区投稿须为 Apache-2.0 或 MIT） */
+  license?: string;
+  /** 细分标签 */
+  tags?: string[];
+  /** 提交日期 YYYY-MM-DD */
+  createdAt?: string;
+}
+
+/**
+ * 社区作品目录 meta.json 契约（位于 src/community/<slug>/meta.json）
+ */
+export interface CommunityMetaFile {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+  author: string;
+  authorUrl?: string;
+  license?: string;
+  tags?: string[];
+  defaultInput?: string;
+  createdAt?: string;
 }
 
 /**
@@ -25,9 +53,9 @@ export interface ExampleCode extends ExampleMetadata {
 }
 
 /**
- * 范例索引列表 (轻量纯元数据，页面加载时仅消耗微量内存)
+ * 官方精选范例索引列表 (轻量纯元数据，页面加载时仅消耗微量内存)
  */
-export const EXAMPLE_LIST: ExampleMetadata[] = [
+export const OFFICIAL_EXAMPLE_LIST: ExampleMetadata[] = [
   {
     id: 'piano',
     title: '创意电子钢琴 (鼠标与键盘实时演奏)',
@@ -342,6 +370,50 @@ const cppLoaders = import.meta.glob<string>('./*.cpp', {
 });
 
 /**
+ * 社区投稿作品自动扫描（一人一目录：src/community/<slug>/{meta.json, main.cpp}）
+ * 新增社区作品无需编辑本文件，彻底避免多人提 PR 产生合并冲突。
+ */
+const communityMetaModules = import.meta.glob<CommunityMetaFile>('./community/*/meta.json', {
+  eager: true,
+  import: 'default',
+});
+
+const communityCppLoaders = import.meta.glob<string>('./community/*/main.cpp', {
+  query: '?raw',
+  import: 'default',
+});
+
+export const COMMUNITY_EXAMPLE_LIST: ExampleMetadata[] = Object.entries(communityMetaModules)
+  .map(([metaPath, meta]) => {
+    const match = metaPath.match(/^\.\/community\/([^/]+)\/meta\.json$/);
+    const slug = match ? match[1] : meta.id;
+    const filename = `community/${slug}/main.cpp`;
+    return {
+      id: meta.id || slug,
+      title: meta.title,
+      category: meta.category || '创意交互',
+      description: meta.description,
+      filename,
+      defaultInput: meta.defaultInput,
+      source: 'community' as const,
+      author: meta.author,
+      authorUrl: meta.authorUrl,
+      license: meta.license || 'Apache-2.0',
+      tags: Array.isArray(meta.tags) ? meta.tags : [],
+      createdAt: meta.createdAt,
+    };
+  })
+  .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || '') || a.id.localeCompare(b.id));
+
+export const EXAMPLE_LIST: ExampleMetadata[] = [
+  ...OFFICIAL_EXAMPLE_LIST.map((item) => ({
+    ...item,
+    source: 'official' as const,
+  })),
+  ...COMMUNITY_EXAMPLE_LIST,
+];
+
+/**
  * 内存缓存（已拉取过的代码缓存在内存中，避免重复网络请求）
  */
 const codeCache = new Map<string, string>();
@@ -360,9 +432,10 @@ export async function loadExampleCode(filenameOrId: string): Promise<string> {
     return codeCache.get(item.filename)!;
   }
 
-  const loader = cppLoaders[`./${item.filename}`];
+  const key = `./${item.filename}`;
+  const loader = cppLoaders[key] || communityCppLoaders[key];
   if (!loader) {
-    throw new Error(`范例加载器中未找到对应文件: ./${item.filename}`);
+    throw new Error(`范例加载器中未找到对应文件: ${key}`);
   }
 
   const code = await loader();

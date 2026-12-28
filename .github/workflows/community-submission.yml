@@ -1,0 +1,258 @@
+name: Community Project Submission
+
+on:
+  issues:
+    types: [opened, edited, reopened, labeled]
+
+concurrency:
+  group: submission-issue-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  validate-issue:
+    name: Validate Submission via Wasm Engine
+    permissions:
+      contents: read
+      issues: write
+    if: >-
+      contains(github.event.issue.labels.*.name, 'community-submission') &&
+      (github.event.action == 'opened' || github.event.action == 'edited' || github.event.action == 'reopened' || (github.event.action == 'labeled' && github.event.label.name == 'community-submission'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install wasm-pack
+        uses: jetli/wasm-pack-action@v0.4.0
+
+      - name: Build Creative Wasm Engine
+        run: node scripts/build_wasm.mjs
+
+      - name: Parse Issue and Run Wasm Engine Check
+        id: check
+        continue-on-error: true
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_CREATED_AT: ${{ github.event.issue.created_at }}
+        run: |
+          node scripts/parse_submission_issue.mjs \
+            --mode validate \
+            --report-out /tmp/submission_report.md \
+            --meta-out /tmp/submission_meta.json
+
+      - name: Post or Update Validation Report Comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.existsSync('/tmp/submission_report.md')
+              ? fs.readFileSync('/tmp/submission_report.md', 'utf8')
+              : '<!-- suanxincpp-submission-bot -->\n### ❌ 验收脚本执行异常\n\n请检查提交内容格式是否符合表单模板。';
+
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number,
+              per_page: 100,
+            });
+            const existing = comments.find(
+              (c) =>
+                c.user?.login === 'github-actions[bot]' &&
+                c.body &&
+                c.body.includes('<!-- suanxincpp-submission-bot -->')
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existing.id,
+                body: report,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body: report,
+              });
+            }
+
+  scaffold-pr:
+    name: Create PR on Maintainer Approval
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    if: >-
+      github.event.action == 'labeled' &&
+      github.event.label.name == 'approved' &&
+      contains(github.event.issue.labels.*.name, 'community-submission')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify Approver Has Write Access
+        id: auth
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const username = context.actor;
+            const { data } = await github.rest.repos.getCollaboratorPermissionLevel({
+              owner,
+              repo,
+              username,
+            });
+            const allowed = ['admin', 'maintain', 'write'].includes(data.permission);
+            if (!allowed) {
+              core.setFailed(`用户 @${username} 权限为 ${data.permission}，仅仓库维护者可批准创建收录 PR。`);
+            }
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.4.2
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install wasm-pack
+        uses: jetli/wasm-pack-action@v0.4.0
+
+      - name: Install workspace dependencies & build Wasm
+        run: |
+          pnpm install --frozen-lockfile
+          node scripts/build_wasm.mjs
+
+      - name: Scaffold Community Project Files & Full Build Verification
+        id: scaffold
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_CREATED_AT: ${{ github.event.issue.created_at }}
+        run: |
+          node scripts/parse_submission_issue.mjs \
+            --mode scaffold \
+            --report-out /tmp/submission_report.md \
+            --meta-out /tmp/submission_meta.json
+          node scripts/validate_community_submissions.mjs
+          pnpm run type-check
+          node node_modules/vite/bin/vite.js build packages/examples
+          node node_modules/vite/bin/vite.js build apps/playground
+
+      - name: Commit Branch and Open Pull Request
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const { execFileSync } = require('child_process');
+            const info = JSON.parse(fs.readFileSync('/tmp/submission_meta.json', 'utf8'));
+            const report = fs.readFileSync('/tmp/submission_report.md', 'utf8');
+            const slug = info.slug;
+            const title = info.meta.title || slug;
+            const author = info.meta.author || `@${context.payload.issue.user.login}`;
+            const issueNumber = context.issue.number;
+            const branch = `community/${slug}-issue-${issueNumber}`;
+
+            const { owner, repo } = context.repo;
+            const openPrs = await github.paginate(github.rest.pulls.list, {
+              owner,
+              repo,
+              state: 'open',
+              per_page: 100,
+            });
+            const conflictingPr = openPrs.find(
+              (p) =>
+                p.head?.ref?.startsWith(`community/${slug}`) &&
+                p.head?.ref !== branch
+            );
+            if (conflictingPr) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: issueNumber,
+                body: `⚠️ 存在同标识 \`${slug}\` 的待合并 PR（#${conflictingPr.number}），为避免冲突已暂停自动创建 PR。请先处理 #${conflictingPr.number} 或修改本作品英文标识后再重新打 \`approved\` 标签。`,
+              });
+              core.setFailed(`Conflicting open PR #${conflictingPr.number} for slug ${slug}`);
+              return;
+            }
+
+            execFileSync('git', ['config', 'user.name', 'Suanxin Bot'], { stdio: 'inherit' });
+            execFileSync('git', ['config', 'user.email', '362698943+suanxin@users.noreply.github.com'], { stdio: 'inherit' });
+            execFileSync('git', ['checkout', '-B', branch], { stdio: 'inherit' });
+            execFileSync('git', ['add', `packages/examples/src/community/${slug}`], { stdio: 'inherit' });
+            execFileSync(
+              'git',
+              ['commit', '-m', `feat(community): add ${slug} by ${author} (#${issueNumber})`],
+              { stdio: 'inherit' }
+            );
+            execFileSync('git', ['push', '-f', 'origin', branch], { stdio: 'inherit' });
+
+            const existingPr = openPrs.find((p) => p.head?.ref === branch);
+
+            const prBody = [
+              `收录社区投稿作品 **${title}**（作者：${author}）。`,
+              '',
+              `Closes #${issueNumber}`,
+              '',
+              '已在自动建 PR 流程中通过：Wasm 引擎试跑验收 + TypeScript 全量类型检查 + `@suanxin/cpp-examples` 与演练场生产构建。',
+              '',
+              '---',
+              report,
+            ].join('\n');
+
+            let prUrl = '';
+            if (existingPr) {
+              await github.rest.pulls.update({
+                owner,
+                repo,
+                pull_number: existingPr.number,
+                title: `feat(community): add "${title}" (${slug})`,
+                body: prBody,
+              });
+              prUrl = existingPr.html_url;
+            } else {
+              const { data: pr } = await github.rest.pulls.create({
+                owner,
+                repo,
+                title: `feat(community): add "${title}" (${slug})`,
+                head: branch,
+                base: context.payload.repository.default_branch || 'main',
+                body: prBody,
+              });
+              prUrl = pr.html_url;
+            }
+
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number: issueNumber,
+              body: `🎉 审核通过！已完成全量类型检查与演练场构建验证，并自动生成收录 PR：${prUrl}\n\n合并后将自动部署上线至展厅「社区作品」专区（如需在 PR 上额外触发 CI 检查，维护者可关闭再重新打开该 PR）。`,
+            });

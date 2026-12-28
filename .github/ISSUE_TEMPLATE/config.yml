@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 在线演练场 / Live Playground
+    url: https://suanxin.github.io/suanxincpp/
+    about: 直接在浏览器中编写、调试并预览你的 C++ 作品
+  - name: 社区作品投稿指南 / Community Submission Guide
+    url: https://github.com/suanxin/suanxincpp/blob/main/docs/COMMUNITY_SUBMISSIONS.md
+    about: 查看开发者 PR 目录规范、meta.json 字段说明与本地自检命令

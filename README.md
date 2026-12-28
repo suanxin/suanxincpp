@@ -98,6 +98,15 @@ pnpm run dev:docs
 
 ---
 
+## Community Submissions
+
+Share your own C++ graphics, music, or algorithm projects in the Playground's **Community** tab!
+
+- **No Git required**: Click **投稿作品** in the Playground or open the [Submit a C++ Project form](https://github.com/suanxin/suanxincpp/issues/new?template=submit_project.yml). A GitHub Action automatically validates your code with the real Wasm engine.
+- **Via Pull Request**: Add `packages/examples/src/community/<slug>/{meta.json, main.cpp}` (zero merge conflicts with the index) and run `pnpm run validate:submissions`. See [docs/COMMUNITY_SUBMISSIONS.md](./docs/COMMUNITY_SUBMISSIONS.md).
+
+---
+
 ## License
 
 Licensed under the [Apache License, Version 2.0](./LICENSE). See [NOTICE](./NOTICE) for attribution and trademark notices.

@@ -12,8 +12,9 @@ import {
   Palette,
   Cpu,
   FolderOpen,
+  Upload,
 } from 'lucide-react';
-import { EXAMPLE_LIST, ExampleMetadata, ExampleCode } from '../examples';
+import { EXAMPLE_LIST, ExampleMetadata, ExampleCode } from '@suanxin/cpp-examples';
 
 interface ToolbarProps {
   isRunning: boolean;
@@ -35,6 +36,7 @@ interface ToolbarProps {
   onModeChange?: (mode: 'auto' | 'csp' | 'creative') => void;
   onToggleAssets?: () => void;
   assetCount?: number;
+  onSubmitProject?: () => void;
 }
 
 export const Toolbar: React.FC<ToolbarProps> = ({
@@ -57,6 +59,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onModeChange,
   onToggleAssets,
   assetCount = 0,
+  onSubmitProject,
 }) => {
   return (
     <div
@@ -279,6 +282,23 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           >
             <FolderOpen className="w-3.5 h-3.5" />
             <span>素材库{assetCount > 0 ? ` (${assetCount})` : ''}</span>
+          </button>
+        )}
+
+        {/* 投稿当前代码至社区展厅 */}
+        {onSubmitProject && (
+          <button
+            onClick={onSubmitProject}
+            title="将当前 C++ 作品投稿到展厅「社区作品」专区"
+            className="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border text-xs hover:opacity-90 transition font-semibold cursor-pointer"
+            style={{
+              backgroundColor: 'rgba(16, 185, 129, 0.15)',
+              borderColor: 'rgba(16, 185, 129, 0.45)',
+              color: '#6ee7b7',
+            }}
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>投稿作品</span>
           </button>
         )}
       </div>

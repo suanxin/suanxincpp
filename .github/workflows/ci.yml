@@ -64,3 +64,6 @@ jobs:
 
       - name: Type-check all packages and apps
         run: pnpm run type-check
+
+      - name: Validate community project submissions
+        run: pnpm run validate:submissions

@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ExampleMetadata, ExampleCode, getOrLoadExampleCode } from '../../examples';
+import { ExampleMetadata, ExampleCode, getOrLoadExampleCode } from '@suanxin/cpp-examples';
 import { WebCPPPlayer } from '../WebCPPPlayer';
 import { sharedAudioEngine } from '@suanxin/cpp-creative';
-import { Play, Square, Maximize2, Tag, Code, Terminal } from 'lucide-react';
+import { Play, Square, Maximize2, Tag, Code, Terminal, User, ExternalLink } from 'lucide-react';
 import {
   ShowcasePreview,
   getCachedShowcasePreview,
@@ -189,12 +189,17 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
           </div>
         )}
 
-        {/* 左上角轻量分类标签 */}
-        <div className="absolute top-2.5 left-2.5 z-20 pointer-events-none">
+        {/* 左上角轻量分类标签与社区角标 */}
+        <div className="absolute top-2.5 left-2.5 z-20 pointer-events-none flex items-center space-x-1.5">
           <span className="flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-900/85 backdrop-blur border border-slate-700/60 text-emerald-400 shadow-sm">
             <Tag className="w-2.5 h-2.5" />
             <span>{project.category}</span>
           </span>
+          {project.source === 'community' && (
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-500/20 backdrop-blur border border-cyan-400/40 text-cyan-200 shadow-sm">
+              社区作品
+            </span>
+          )}
         </div>
       </div>
 
@@ -210,10 +215,32 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
         </div>
 
         <div className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[11px] text-slate-500">
-          <span className="flex items-center space-x-1 font-mono">
-            <Code className="w-3.5 h-3.5 text-slate-400" />
-            <span>C++ 源码</span>
-          </span>
+          {project.author ? (
+            project.authorUrl ? (
+              <a
+                href={project.authorUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                title={`作者主页：${project.author}`}
+                className="flex items-center space-x-1 text-cyan-300/90 hover:text-cyan-200 transition truncate max-w-[140px]"
+              >
+                <User className="w-3 h-3 shrink-0" />
+                <span className="truncate">{project.author}</span>
+                <ExternalLink className="w-2.5 h-2.5 shrink-0 opacity-70" />
+              </a>
+            ) : (
+              <span className="flex items-center space-x-1 text-slate-300 truncate max-w-[140px]">
+                <User className="w-3 h-3 shrink-0 text-cyan-400" />
+                <span className="truncate">{project.author}</span>
+              </span>
+            )
+          ) : (
+            <span className="flex items-center space-x-1 font-mono">
+              <Code className="w-3.5 h-3.5 text-slate-400" />
+              <span>C++ 源码</span>
+            </span>
+          )}
 
           <div className="flex items-center space-x-1.5">
             {!isActive ? (

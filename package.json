@@ -23,8 +23,9 @@
     "dev:playground": "pnpm --filter @suanxin/playground dev",
     "dev:docs": "pnpm --filter @suanxin/docs dev",
     "type-check": "node scripts/typecheck_all.mjs",
+    "validate:submissions": "node scripts/validate_community_submissions.mjs",
     "test:rust": "cargo test --workspace",
-    "test": "cargo test --workspace && node scripts/typecheck_all.mjs"
+    "test": "cargo test --workspace && node scripts/typecheck_all.mjs && node scripts/validate_community_submissions.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.10.1",
