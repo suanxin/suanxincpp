@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ExampleMetadata, ExampleCode, getOrLoadExampleCode } from '../../examples';
 import { WebCPPPlayer } from '../WebCPPPlayer';
+import { sharedAudioEngine } from '@suanxin/cpp-creative';
 import { Play, Square, Maximize2, Tag, Code, Terminal } from 'lucide-react';
 import {
   ShowcasePreview,
@@ -95,12 +96,8 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
         className="relative w-full aspect-video bg-slate-950 overflow-hidden border-b border-slate-800 flex items-center justify-center select-none"
       >
         {isActive ? (
-          /* 活跃运行态：纯净画布渲染（隐藏内部控制条与画布顶栏，彻底杜绝按钮重叠） */
-          <div
-            onClick={onDeactivate}
-            title="点击停止播放"
-            className="relative w-full h-full cursor-pointer flex items-center justify-center overflow-hidden"
-          >
+          /* 活跃运行态：纯净画布渲染，点击直达画布（支持交互作品直接点击），悬浮时右下角显示轻量停止按钮 */
+          <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
             {code ? (
               <WebCPPPlayer
                 code={code}
@@ -117,16 +114,21 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
               </div>
             )}
 
-            {/* 播放中鼠标悬浮时的半透明停止提示覆层 */}
+            {/* 播放中悬浮在右上角出现轻量停止按钮，不遮挡画布琴键与交互区域 */}
             {isHovered && (
-              <div className="absolute inset-0 z-30 bg-slate-950/50 backdrop-blur-xs flex flex-col items-center justify-center space-y-1.5 transition-all">
-                <div className="w-12 h-12 rounded-full bg-rose-600/90 hover:bg-rose-500 text-white flex items-center justify-center shadow-lg shadow-rose-950/60 scale-100 hover:scale-110 active:scale-95 transition-transform">
-                  <Square className="w-5 h-5 fill-white" />
-                </div>
-                <span className="text-[11px] font-semibold text-rose-200 bg-slate-900/80 px-2 py-0.5 rounded-full border border-rose-500/30">
-                  点击停止
-                </span>
-              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  sharedAudioEngine.stopAll();
+                  onDeactivate();
+                }}
+                title="停止运行"
+                className="absolute top-2.5 right-2.5 z-30 flex items-center space-x-1 px-2.5 py-1 rounded-full bg-rose-600/95 hover:bg-rose-500 text-white text-[11px] font-semibold shadow-lg shadow-rose-950/60 border border-rose-400/40 backdrop-blur transition"
+              >
+                <Square className="w-3 h-3 fill-white" />
+                <span>停止</span>
+              </button>
             )}
           </div>
         ) : (
@@ -223,7 +225,10 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
               </button>
             ) : (
               <button
-                onClick={onDeactivate}
+                onClick={() => {
+                  sharedAudioEngine.stopAll();
+                  onDeactivate();
+                }}
                 className="text-rose-400 hover:text-rose-300 font-semibold px-2 py-0.5 rounded hover:bg-rose-500/10 transition"
               >
                 停止 ■

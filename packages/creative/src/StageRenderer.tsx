@@ -751,6 +751,11 @@ export const StageRenderer: React.FC<StageRendererProps> = ({
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     sharedAudioEngine.unlock();
     containerRef.current?.focus({ preventScroll: true });
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if capture is unsupported
+    }
     const pt = mapPointer(e);
     if (pt) {
       setPointerPos({ x: Math.round(pt.x), y: Math.round(pt.y) });
@@ -760,6 +765,13 @@ export const StageRenderer: React.FC<StageRendererProps> = ({
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // ignore
+    }
     onMouseUp?.(e.button);
   };
 

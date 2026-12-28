@@ -28,6 +28,13 @@ export interface ExampleCode extends ExampleMetadata {
  */
 export const EXAMPLE_LIST: ExampleMetadata[] = [
   {
+    id: 'piano',
+    title: '创意电子钢琴 (鼠标与键盘实时演奏)',
+    category: '创意交互',
+    description: '纯 C++ 创意组件实现 10 白键 7 黑键电子钢琴：支持鼠标点击与滑奏、键盘和弦弹奏、切换钢琴/古筝/铃铛/电子 4 种合成音色，以及一键自动演奏《小星星》',
+    filename: '42_piano.cpp',
+  },
+  {
     id: 'hanoi',
     title: '1. 汉诺塔递归算法动画',
     category: '算法动画',

@@ -118,7 +118,7 @@ export const WebCPPPlayer: React.FC<WebCPPPlayerProps> = ({
         )}
 
         {/* 右上角运行中脉冲状态点 / 报错指示 */}
-        <div className="absolute top-3 right-3 z-20 flex items-center space-x-2">
+        <div className="absolute top-3 right-3 z-20 flex items-center space-x-2 pointer-events-none">
           {engine.diagnosticError && (
             <div
               title={`编译/执行报错: ${engine.diagnosticError.message}`}
@@ -143,11 +143,21 @@ export const WebCPPPlayer: React.FC<WebCPPPlayerProps> = ({
           <PlayerControls
             isRunning={engine.isRunning}
             isPaused={engine.isPaused}
-            onRun={() => (code ? engine.run(code) : engine.run())}
+            onRun={() => {
+              sharedAudioEngine.unlock();
+              sharedAudioEngine.stopAll();
+              code ? engine.run(code) : engine.run();
+            }}
             onPause={engine.pause}
             onResume={engine.resume}
-            onStop={engine.stop}
-            onReset={engine.reset}
+            onStop={() => {
+              sharedAudioEngine.stopAll();
+              engine.stop();
+            }}
+            onReset={() => {
+              sharedAudioEngine.stopAll();
+              engine.reset();
+            }}
             onStep={engine.step}
             onToggleFullscreen={handleToggleFullscreen}
             isFullscreen={isFullscreen}

@@ -13,7 +13,25 @@ let isRunning = false;
 let isPaused = false;
 let isWaitingForInput = false;
 let delayTimer: ReturnType<typeof setTimeout> | null = null;
+let frameTimer: ReturnType<typeof setTimeout> | null = null;
+let hasFrameCallback = false;
+let inFrameLoop = false;
 let pendingStdin = '';
+
+function detectFrameCallback(source: string): boolean {
+  const stripped = source
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/[^\n]*/g, '')
+    .replace(/"(?:\\.|[^"\\])*"/g, '""');
+  return /^void\s+(update|tick)\s*\(\s*(?:void\s*)?\)\s*\{/m.test(stripped);
+}
+
+function clearFrameTimer() {
+  if (frameTimer) {
+    clearTimeout(frameTimer);
+    frameTimer = null;
+  }
+}
 let isInteractive = true;
 
 interface RecordedStep {
@@ -527,16 +545,52 @@ function runLoop() {
     isWaitingForInput = true;
     postMsg({ type: 'REQUEST_INPUT' });
   } else if (output.status === 'finished') {
-    isRunning = false;
-    postMsg({ type: 'FINISHED', exitCode: output.exit_code ?? 0 });
+    if (hasFrameCallback && !isTraceMode && isRunning && !isPaused) {
+      inFrameLoop = true;
+      scheduleNextFrame();
+    } else {
+      isRunning = false;
+      inFrameLoop = false;
+      postMsg({ type: 'FINISHED', exitCode: output.exit_code ?? 0 });
+    }
   } else if (output.status === 'error') {
     isRunning = false;
+    inFrameLoop = false;
+    clearFrameTimer();
     postMsg({
       type: 'ERROR',
       error: output.error,
       formattedError: output.formatted_error,
     });
   }
+}
+
+function scheduleNextFrame() {
+  clearFrameTimer();
+  if (!engine || !isRunning || isPaused || !inFrameLoop) {
+    return;
+  }
+  frameTimer = setTimeout(() => {
+    frameTimer = null;
+    if (!engine || !isRunning || isPaused || !inFrameLoop) {
+      return;
+    }
+    const output = engine.step_frames(1);
+    flushOutputs();
+    if (output.status === 'error') {
+      isRunning = false;
+      inFrameLoop = false;
+      postMsg({
+        type: 'ERROR',
+        error: output.error,
+        formattedError: output.formatted_error,
+      });
+      return;
+    }
+    if (isRunning && !isPaused && inFrameLoop) {
+      scheduleNextFrame();
+    }
+  }, 25);
 }
 
 function executeTraceRecording(
@@ -817,6 +871,8 @@ self.onmessage = async (e: MessageEvent<any>) => {
     case 'COMPILE':
       isTraceMode = false;
       isRecording = false;
+      inFrameLoop = false;
+      clearFrameTimer();
       recordedSteps = [];
       traceIndex = 0;
       if (msg.interactive !== undefined) {
@@ -837,6 +893,7 @@ self.onmessage = async (e: MessageEvent<any>) => {
           engine.set_max_recursion_depth(msg.maxDepth);
         }
         const compileRes = engine.compile(msg.source, msg.mode);
+        hasFrameCallback = Boolean(compileRes.success && detectFrameCallback(msg.source));
         const effectiveMode = (engine.get_effective_mode ? engine.get_effective_mode() : 'auto') as any;
         if (pendingStdin) {
           engine.feed_input(pendingStdin);
@@ -856,6 +913,8 @@ self.onmessage = async (e: MessageEvent<any>) => {
     case 'RUN':
       isTraceMode = false;
       isRecording = false;
+      inFrameLoop = false;
+      clearFrameTimer();
       recordedSteps = [];
       traceIndex = 0;
       if (engine) {
@@ -871,6 +930,8 @@ self.onmessage = async (e: MessageEvent<any>) => {
       break;
 
     case 'START_STEP':
+      inFrameLoop = false;
+      clearFrameTimer();
       if (engine) {
         if (sharedInt32 && !forceTraceMode) {
           isRunning = true;
@@ -887,6 +948,8 @@ self.onmessage = async (e: MessageEvent<any>) => {
 
     case 'STEP':
     case 'STEP_LINE':
+      inFrameLoop = false;
+      clearFrameTimer();
       if (sharedInt32 && !forceTraceMode && Atomics.load(sharedInt32, 0) === 2) {
         Atomics.store(sharedInt32, 2, 1);
         Atomics.store(sharedInt32, 0, 0);
@@ -925,6 +988,7 @@ self.onmessage = async (e: MessageEvent<any>) => {
         clearTimeout(delayTimer);
         delayTimer = null;
       }
+      clearFrameTimer();
       if (!isTraceMode) {
         postMsg({
           type: 'STEP_UPDATE',
@@ -977,7 +1041,11 @@ self.onmessage = async (e: MessageEvent<any>) => {
         engine.set_step_mode(false);
       }
       if (isRunning) {
-        runLoop();
+        if (inFrameLoop) {
+          scheduleNextFrame();
+        } else {
+          runLoop();
+        }
       }
       break;
 
@@ -987,12 +1055,14 @@ self.onmessage = async (e: MessageEvent<any>) => {
       isWaitingForInput = false;
       isTraceMode = false;
       isRecording = false;
+      inFrameLoop = false;
       recordedSteps = [];
       traceIndex = 0;
       if (delayTimer) {
         clearTimeout(delayTimer);
         delayTimer = null;
       }
+      clearFrameTimer();
       break;
 
     case 'INPUT':
