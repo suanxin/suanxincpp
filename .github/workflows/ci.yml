@@ -67,3 +67,9 @@ jobs:
 
       - name: Validate community project submissions
         run: pnpm run validate:submissions
+
+      - name: Run MCP server stdio smoke tests
+        run: node mcp/scripts/test_mcp.mjs
+
+      - name: Verify GitHub Pages site assembly
+        run: node scripts/assemble_pages.mjs

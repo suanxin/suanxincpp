@@ -35,6 +35,7 @@ const btnStyle = (
 import SuanxinCPPLabStage from './SuanxinCPPLabStage';
 import type { LabCloudFallback } from './SuanxinCPPLabStage';
 import SuanxinCPPPlayerStage from './SuanxinCPPPlayerStage';
+import type { SuanxinCPPPlayerStageProps } from './SuanxinCPPPlayerStage';
 import SuanxinCPPChallenge from './SuanxinCPPChallenge';
 
 const LabStage = SuanxinCPPLabStage;
@@ -51,6 +52,12 @@ export interface SuanxinCPPBlockProps {
   blockKey?: string;
   renderCanvas?: (drawCommands: any[], width: number, height: number) => React.ReactNode;
   renderPlayer?: (props: any) => React.ReactNode;
+  /** 可选：替换默认播放舞台（例如接入 @suanxin/cpp-creative 的 SuanxinCPPPlayerStage 以支持海龟/画布/音频） */
+  renderPlayerStage?: (
+    props: Omit<SuanxinCPPPlayerStageProps, 'renderPlayer' | 'renderCanvas'>
+  ) => React.ReactNode;
+  /** 可选：自定义 anim 模式的源码异步加载器（如 @suanxin/cpp-examples 的 loadExampleCode），兼容子路径部署 */
+  loadAnimCode?: (src: string) => Promise<string>;
   onNavigate?: (url: string) => void;
   onActivity?: (data: any) => void;
   cloudFallback?: LabCloudFallback;
@@ -212,6 +219,8 @@ export const SuanxinCPPBlock: React.FC<SuanxinCPPBlockProps> = memo(
     blockKey,
     renderCanvas,
     renderPlayer,
+    renderPlayerStage,
+    loadAnimCode: customLoadAnimCode,
     onNavigate,
     onActivity,
     cloudFallback,
@@ -262,12 +271,18 @@ export const SuanxinCPPBlock: React.FC<SuanxinCPPBlockProps> = memo(
 
     const codeStyleProp = codeStyle || {};
 
+    const inlineAnimCode = isAnim && code.trim() ? code : '';
+    const hasAnimSource = Boolean(parsed.animSrc || inlineAnimCode);
+
     const loadAnimCode = useCallback(() => {
       if (!parsed.animSrc) {
         return Promise.reject(new Error('未指定动画资源标识'));
       }
+      if (customLoadAnimCode) {
+        return customLoadAnimCode(parsed.animSrc);
+      }
       return fetchStaticExample(parsed.animSrc);
-    }, [parsed.animSrc]);
+    }, [parsed.animSrc, customLoadAnimCode]);
 
     // ── anim 块：无代码内容，始终直出播放器 ──
     if (isAnim) {
@@ -296,7 +311,7 @@ export const SuanxinCPPBlock: React.FC<SuanxinCPPBlockProps> = memo(
             reward={parsed.reward}
             onCollapse={() => setAnimDismissed(true)}
           />
-          {parsed.animSrc ? (
+          {hasAnimSource ? (
             <Suspense
               fallback={
                 <div className="w-full py-14 flex items-center justify-center text-slate-400 text-xs bg-slate-950">
@@ -304,19 +319,28 @@ export const SuanxinCPPBlock: React.FC<SuanxinCPPBlockProps> = memo(
                 </div>
               }
             >
-              <PlayerStage
-                mode="anim"
-                code=""
-                loadCode={loadAnimCode}
-                animSrc={parsed.animSrc}
-                title={parsed.title}
-                canvasWidth={parsed.canvasWidth}
-                canvasHeight={parsed.canvasHeight}
-                blockKey={key}
-                renderPlayer={renderPlayer}
-                renderCanvas={renderCanvas}
-                onActivity={onActivity}
-              />
+              {(() => {
+                const stageProps = {
+                  mode: 'anim' as const,
+                  code: inlineAnimCode,
+                  loadCode: inlineAnimCode ? undefined : loadAnimCode,
+                  animSrc: parsed.animSrc,
+                  title: parsed.title,
+                  canvasWidth: parsed.canvasWidth,
+                  canvasHeight: parsed.canvasHeight,
+                  blockKey: key,
+                  onActivity,
+                };
+                return renderPlayerStage ? (
+                  renderPlayerStage(stageProps)
+                ) : (
+                  <PlayerStage
+                    {...stageProps}
+                    renderPlayer={renderPlayer}
+                    renderCanvas={renderCanvas}
+                  />
+                );
+              })()}
             </Suspense>
           ) : (
             <div className="px-3 py-4 text-xs text-amber-300 bg-amber-950/20 flex items-start gap-2">
@@ -358,17 +382,26 @@ export const SuanxinCPPBlock: React.FC<SuanxinCPPBlockProps> = memo(
               </details>
             )}
             {mode === 'demo' ? (
-              <PlayerStage
-                mode="demo"
-                code={code}
-                title={parsed.title}
-                canvasWidth={parsed.canvasWidth}
-                canvasHeight={parsed.canvasHeight}
-                blockKey={key}
-                renderPlayer={renderPlayer}
-                renderCanvas={renderCanvas}
-                onActivity={onActivity}
-              />
+              (() => {
+                const stageProps = {
+                  mode: 'demo' as const,
+                  code,
+                  title: parsed.title,
+                  canvasWidth: parsed.canvasWidth,
+                  canvasHeight: parsed.canvasHeight,
+                  blockKey: key,
+                  onActivity,
+                };
+                return renderPlayerStage ? (
+                  renderPlayerStage(stageProps)
+                ) : (
+                  <PlayerStage
+                    {...stageProps}
+                    renderPlayer={renderPlayer}
+                    renderCanvas={renderCanvas}
+                  />
+                );
+              })()
             ) : mode === 'challenge' ? (
               <Challenge
                 initialCode={code}
