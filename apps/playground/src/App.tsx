@@ -5,20 +5,55 @@ import { WebCPPRunner } from './components/WebCPPRunner';
 import { WebCPPShowcase } from './components/Showcase/WebCPPShowcase';
 import { WebCPPMobile } from './components/Mobile/WebCPPMobile';
 import { CheatSheetModal } from './components/CheatSheetModal';
-import { HelpCircle, Monitor, LayoutGrid, Smartphone } from 'lucide-react';
+import { HelpCircle, Monitor, LayoutGrid, Smartphone, ArrowLeft } from 'lucide-react';
+
+type ScenarioMode = 'ide' | 'showcase' | 'mobile';
+
+function parseInitialParams(): { tab: ScenarioMode; project: ExampleMetadata | ExampleCode } {
+  if (typeof window === 'undefined') {
+    return { tab: 'ide', project: EXAMPLE_LIST[0] };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const rawTab = params.get('tab');
+  const tab: ScenarioMode =
+    rawTab === 'showcase' || rawTab === 'mobile' || rawTab === 'ide' ? rawTab : 'ide';
+  const rawExample = params.get('example');
+  const matched = rawExample ? EXAMPLE_LIST.find((ex) => ex.id === rawExample) : undefined;
+  return { tab, project: matched || EXAMPLE_LIST[0] };
+}
 
 export const App: React.FC = () => {
+  const [initialParams] = useState(() => parseInitialParams());
+  const [isEmbedded] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.self !== window.top;
+    } catch {
+      return true;
+    }
+  });
   // 核心场景模式：'ide' (电脑端开发) | 'showcase' (作品展示展厅) | 'mobile' (移动端分享互动)
-  const [scenario, setScenario] = useState<'ide' | 'showcase' | 'mobile'>('ide');
+  const [scenario, setScenario] = useState<ScenarioMode>(() => initialParams.tab);
   const [layout, setLayout] = useState<'full' | 'compact' | 'split'>('full');
   const [showCheatSheet, setShowCheatSheet] = useState(false);
-  const [selectedProject, setSelectedProject] = useState<ExampleMetadata | ExampleCode>(EXAMPLE_LIST[0]);
+  const [selectedProject, setSelectedProject] = useState<ExampleMetadata | ExampleCode>(
+    () => initialParams.project
+  );
   const [currentCode, setCurrentCode] = useState<string | undefined>(undefined);
 
-  const handleSwitchScenario = (next: 'ide' | 'showcase' | 'mobile') => {
+  const syncScenarioUrl = (nextTab: ScenarioMode) => {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('tab', nextTab);
+      window.history.replaceState({}, '', url.toString());
+    } catch {}
+  };
+
+  const handleSwitchScenario = (next: ScenarioMode) => {
     if (next !== scenario) {
       sharedAudioEngine.stopAll();
       setScenario(next);
+      syncScenarioUrl(next);
     }
   };
 
@@ -30,6 +65,7 @@ export const App: React.FC = () => {
     }
     setCurrentCode(forkedCode);
     setScenario('ide');
+    syncScenarioUrl('ide');
   };
 
   return (
@@ -37,7 +73,18 @@ export const App: React.FC = () => {
       {/* 顶部主导航栏 */}
       <header className="flex items-center justify-between px-4 py-2 bg-slate-900 border-b border-slate-800 shrink-0 select-none">
         <div className="flex items-center space-x-3">
-          <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-600 text-white font-bold font-mono shadow-md shadow-emerald-700/20">
+          {!isEmbedded && (
+            <a
+              href="../"
+              target="_top"
+              title="返回算心 C++ 官网首页"
+              className="flex items-center space-x-1 px-2 py-1 rounded-lg text-xs text-slate-400 hover:text-emerald-300 hover:bg-slate-800 border border-transparent hover:border-slate-700 transition shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">官网首页</span>
+            </a>
+          )}
+          <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-600 text-white font-bold font-mono shadow-md shadow-emerald-700/20 shrink-0">
             C++
           </div>
           <div>

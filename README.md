@@ -47,9 +47,11 @@ suanxincpp/
 │   ├── cm-power-mode/            # @suanxin/cm-power-mode (standalone CM6 plugin)
 │   └── examples/                 # @suanxin/cpp-examples (40+ lazy-loaded C++ examples)
 ├── apps/
-│   ├── playground/               # Standalone browser Web IDE
-│   └── docs/                     # Interactive component documentation site
+│   ├── site/                     # Zero-dependency static landing page (deployed at /)
+│   ├── playground/               # Standalone browser Web IDE (deployed at /playground/)
+│   └── docs/                     # Interactive component documentation site (deployed at /docs/)
 └── scripts/
+    ├── assemble_pages.mjs        # Assemble GitHub Pages output into _site/
     ├── build_wasm.mjs            # Rust -> Wasm compilation, -Oz wasm-opt, .br/.gz pre-compression
     └── build_all.mjs             # Unified full-workspace build pipeline
 ```
@@ -95,7 +97,7 @@ pnpm run dev:docs
   - Output directory: `apps/playground/dist` (or `apps/docs/dist`)
   - Both apps ship `public/_headers` with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` preconfigured.
 - **GitHub Pages**:
-  - Enable GitHub Pages (Source: GitHub Actions) to use [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml) automatically.
+  - Enable GitHub Pages (Source: GitHub Actions) to use [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml) automatically (Landing page at `/`, Playground at `/playground/`, Docs at `/docs/`, plus `/llms.txt`).
 
 ---
 

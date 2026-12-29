@@ -3,7 +3,8 @@
 > Pure-frontend, zero-backend browser C++ execution, step-debugging, and creative visualization engine powered by Rust + WebAssembly + React.
 
 - Repository: https://github.com/suanxin/suanxincpp
-- Live Playground: https://suanxin.github.io/suanxincpp/
+- Homepage: https://suanxin.github.io/suanxincpp/
+- Live Playground: https://suanxin.github.io/suanxincpp/playground/
 - Interactive Docs: https://suanxin.github.io/suanxincpp/docs/
 - License: Apache-2.0
 

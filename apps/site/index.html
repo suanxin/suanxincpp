@@ -1,0 +1,2039 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>算心 C++ (SuanxinCPP) — 网页 C++ 即时创意引擎</title>
+  <meta name="description" content="算心 WebC++ 引擎：纯前端、零后端的网页 C++ 执行、真单步调试与创意可视化引擎，面向信奥 CSP-J/S、少儿编程启蒙、交互式讲义与创意编程。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="算心 C++ (SuanxinCPP) — 网页 C++ 即时创意引擎">
+  <meta property="og:description" content="纯前端、零后端的网页 C++ 执行、真单步调试与创意可视化引擎。~170 KB Brotli 核心体积，42+ 官方精选作品。">
+  <meta property="og:url" content="https://suanxin.github.io/suanxincpp/">
+  <link rel="canonical" href="https://suanxin.github.io/suanxincpp/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2310b981'/%3E%3Cstop offset='1' stop-color='%230ea5e9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='32' y='40' font-family='monospace' font-size='24' font-weight='800' fill='%23ffffff' text-anchor='middle'%3EC%2B%2B%3C/text%3E%3C/svg%3E" type="image/svg+xml">
+  <style>
+    :root {
+      --bg: #05070e;
+      --bg-elev: #0b101c;
+      --bg-card: rgba(13, 18, 30, 0.78);
+      --ink: #f8fafc;
+      --ink-2: #cbd5e1;
+      --muted: #8b9bb4;
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --emerald: #10b981;
+      --emerald-light: #34d399;
+      --cyan: #38bdf8;
+      --brand: #059669;
+      --brand-hover: #047857;
+      --amber: #fbbf24;
+      --radius-lg: 20px;
+      --radius: 14px;
+      --radius-sm: 10px;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden]:not([hidden="until-found"]) { display: none !important; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: clip;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; }
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 12px;
+      z-index: 100;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: var(--emerald);
+      color: #05070e;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .skip-link:focus { left: 16px; }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Top Glass Navigation */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(5, 7, 14, 0.76);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 64px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #10b981 0%, #0ea5e9 100%);
+      color: #ffffff;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-weight: 800;
+      font-size: 12.5px;
+      letter-spacing: -0.04em;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.32);
+      flex-shrink: 0;
+    }
+    .brand-ver {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--emerald-light);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      font-family: ui-monospace, SFMono-Regular, monospace;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .nav-links a {
+      transition: color 0.15s ease;
+      white-space: nowrap;
+    }
+    .nav-links a:hover { color: var(--ink); }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
+      white-space: nowrap;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary {
+      background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+      color: #05070e;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 10px 28px -8px rgba(16, 185, 129, 0.45);
+    }
+    .btn-primary:hover {
+      background: #ffffff;
+      box-shadow: 0 14px 34px -8px rgba(16, 185, 129, 0.65);
+    }
+    .btn-accent {
+      background: linear-gradient(135deg, #059669 0%, #0284c7 100%);
+      color: #ffffff;
+      border-color: rgba(110, 231, 183, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 10px 28px -8px rgba(16, 185, 129, 0.48);
+    }
+    .btn-accent:hover {
+      background: linear-gradient(135deg, #047857 0%, #0369a1 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 14px 32px -8px rgba(56, 189, 248, 0.55);
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--ink);
+      border-color: var(--border-strong);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.26);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.06); color: var(--ink); }
+    .btn-lg { padding: 12px 22px; font-size: 14.5px; border-radius: 11px; }
+    .btn-sm { padding: 6px 12px; font-size: 12.5px; border-radius: 8px; }
+
+    /* Mobile Nav Menu Toggle */
+    .menu-toggle {
+      display: none;
+      width: 36px;
+      height: 36px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .mobile-drawer {
+      display: none;
+      border-top: 1px solid var(--border);
+      background: rgba(5, 7, 14, 0.96);
+      padding: 12px 24px 16px;
+    }
+    .mobile-drawer.is-open { display: block; }
+    .mobile-drawer a {
+      display: block;
+      padding: 9px 0;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .mobile-drawer a:last-child { border-bottom: 0; }
+
+    /* Hero Atmosphere — Emerald & Cyan Aurora + Masked Architectural Grid */
+    .hero-wrap {
+      position: relative;
+      padding: 76px 0 60px;
+      overflow: hidden;
+    }
+    .hero-aurora {
+      position: absolute;
+      inset: -140px 0 auto 0;
+      height: 620px;
+      background:
+        radial-gradient(46% 58% at 50% 18%, rgba(16, 185, 129, 0.17), transparent 72%),
+        radial-gradient(36% 48% at 70% 24%, rgba(56, 189, 248, 0.16), transparent 74%),
+        radial-gradient(32% 42% at 28% 26%, rgba(5, 150, 105, 0.12), transparent 74%);
+      pointer-events: none;
+      filter: blur(8px);
+    }
+    .hero-grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      -webkit-mask-image: radial-gradient(72% 62% at 50% 18%, #000 18%, transparent 82%);
+      mask-image: radial-gradient(72% 62% at 50% 18%, #000 18%, transparent 82%);
+      pointer-events: none;
+    }
+    .hero {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+    }
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      padding: 5px 14px 5px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-2);
+      margin-bottom: 24px;
+      backdrop-filter: blur(10px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .hero-pill-badge {
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.36);
+      color: var(--emerald-light);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .hero h1 {
+      margin: 0 auto 20px;
+      max-width: 900px;
+      font-size: clamp(28px, 4.2vw, 48px);
+      font-weight: 800;
+      line-height: 1.16;
+      letter-spacing: -0.036em;
+      background: linear-gradient(180deg, #ffffff 34%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero h1 .hl {
+      background: linear-gradient(120deg, #34d399 0%, #10b981 42%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-sub {
+      margin: 0 auto 32px;
+      max-width: 710px;
+      font-size: 16.5px;
+      line-height: 1.72;
+      color: var(--muted);
+    }
+    .hero-cta {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 44px;
+    }
+
+    /* Hero Lightweight Static Stage (Zero Wasm on Initial Load) */
+    .stage-outer {
+      position: relative;
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 1px;
+      border-radius: 21px;
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.45) 0%, rgba(56, 189, 248, 0.24) 40%, rgba(255, 255, 255, 0.06) 100%);
+      box-shadow:
+        0 40px 100px -24px rgba(0, 0, 0, 0.85),
+        0 0 80px -28px rgba(16, 185, 129, 0.28);
+    }
+    .stage-frame {
+      border-radius: 20px;
+      background: #0a0f1c;
+      overflow: hidden;
+      text-align: left;
+    }
+    .stage-chrome {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 16px;
+      background: #0d1323;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .traffic-lights {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+    .traffic-lights i {
+      width: 10px; height: 10px; border-radius: 50%; display: block;
+    }
+    .tl-r { background: #ef4444; }
+    .tl-y { background: #f59e0b; }
+    .tl-g { background: #22c55e; }
+    .stage-url {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 11.5px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .stage-url .live-dot {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--emerald-light);
+      box-shadow: 0 0 8px var(--emerald-light);
+      flex-shrink: 0;
+    }
+    .stage-launch-pill {
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .stage-launch-pill:hover { background: rgba(16, 185, 129, 0.28); color: #fff; }
+
+    .stage-split {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      min-height: 330px;
+    }
+    .stage-code-pane {
+      padding: 20px 22px;
+      background: #070b15;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+    .stage-pane-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+      width: fit-content;
+    }
+    .stage-code-pane pre {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: #e2e8f0;
+      overflow-x: auto;
+    }
+    .stage-trace-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .trace-chip {
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.24);
+      color: #6ee7b7;
+    }
+    .trace-chip.cyan {
+      background: rgba(56, 189, 248, 0.1);
+      border-color: rgba(56, 189, 248, 0.26);
+      color: #7dd3fc;
+    }
+    .stage-visual-pane {
+      position: relative;
+      padding: 20px;
+      background:
+        radial-gradient(280px 180px at 50% 45%, rgba(16, 185, 129, 0.12), transparent 72%),
+        linear-gradient(180deg, #0b1222 0%, #070c17 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      min-width: 0;
+    }
+    .hero-piano-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: #0a0f1c;
+    }
+    .stage-visual-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .stage-visual-foot a {
+      color: var(--emerald-light);
+      font-weight: 600;
+    }
+    .stage-visual-foot a:hover { text-decoration: underline; }
+
+    /* Telemetry Strip */
+    .telemetry-wrap {
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.015);
+    }
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .telemetry-item {
+      padding: 26px 18px;
+      border-right: 1px solid var(--border);
+      text-align: center;
+    }
+    .telemetry-item:last-child { border-right: 0; }
+    .telemetry-num {
+      font-size: clamp(22px, 2.8vw, 28px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", monospace;
+      background: linear-gradient(180deg, #ffffff 30%, #6ee7b7 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      line-height: 1.18;
+      margin-bottom: 6px;
+    }
+    .telemetry-label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Section Headers */
+    section { padding: 72px 0; }
+    .section-head { margin-bottom: 34px; }
+    .section-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--emerald-light);
+      margin-bottom: 10px;
+    }
+    .section-head h2 {
+      margin: 0 0 10px;
+      font-size: clamp(24px, 3.2vw, 34px);
+      font-weight: 800;
+      letter-spacing: -0.028em;
+      color: #ffffff;
+    }
+    .section-head p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15.5px;
+      max-width: 740px;
+    }
+
+    /* Cards & Spotlight Grid */
+    .card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+    .spotlight-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(380px circle at var(--mx, 50%) var(--my, 50%), rgba(16, 185, 129, 0.12), transparent 62%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+    .spotlight-card:hover::before { opacity: 1; }
+    .spotlight-card:hover {
+      border-color: rgba(16, 185, 129, 0.34);
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .feature-card {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .feature-card:hover { transform: translateY(-2px); }
+    .feature-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      color: var(--emerald-light);
+      display: grid;
+      place-items: center;
+      margin-bottom: 4px;
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.12);
+    }
+    .feature-icon.cyan {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.28);
+      color: var(--cyan);
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.12);
+    }
+    .feature-card h3 {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: #ffffff;
+    }
+    .feature-card p {
+      margin: 0;
+      font-size: 13.8px;
+      color: var(--muted);
+      line-height: 1.68;
+    }
+    .feature-tags {
+      margin-top: auto;
+      padding-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .mini-chip {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+      font-family: ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* Interactive Preview Showcase */
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .example-card {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .example-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .example-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+    .example-badge.emerald {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.28);
+      color: #6ee7b7;
+    }
+    .example-card h3 {
+      margin: 0 0 4px;
+      font-size: 16px;
+      color: #fff;
+    }
+    .example-card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .example-code {
+      margin: 0;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #060a13;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      line-height: 1.58;
+      color: #e2e8f0;
+      overflow-x: auto;
+    }
+    .example-foot {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* On-Demand Live Iframe Box */
+    .live-box {
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-strong);
+      background: #080c17;
+      overflow: hidden;
+      box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.78);
+    }
+    .live-box-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid var(--border);
+    }
+    .live-box-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+    .live-mode-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .mode-pill {
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink-2);
+      padding: 5px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .mode-pill:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+    .mode-pill.is-active {
+      background: var(--brand);
+      border-color: rgba(110, 231, 183, 0.45);
+      color: #fff;
+    }
+    .live-placeholder {
+      padding: 54px 24px;
+      text-align: center;
+      background:
+        radial-gradient(420px 200px at 50% 45%, rgba(16, 185, 129, 0.11), transparent 72%),
+        #070b14;
+    }
+    .live-placeholder h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      color: #fff;
+    }
+    .live-placeholder p {
+      margin: 0 auto 20px;
+      max-width: 560px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .live-iframe-wrap {
+      display: none;
+      width: 100%;
+      height: 580px;
+      background: #020617;
+    }
+    .live-iframe-wrap.is-open { display: block; }
+    .live-iframe-wrap iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    /* Quick Start Accessible Tabs */
+    .code-shell {
+      overflow: hidden;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-strong);
+      background: #080c17;
+      box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.75);
+    }
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border-bottom: 1px solid var(--border);
+    }
+    .code-head-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+      flex: 1;
+    }
+    .code-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      scroll-snap-type: inline proximity;
+    }
+    .code-tabs::-webkit-scrollbar { display: none; }
+    .code-tab {
+      position: relative;
+      flex: none;
+      scroll-snap-align: start;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 13px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s ease;
+    }
+    .code-tab:hover { color: var(--ink); }
+    .code-tab[aria-selected="true"] {
+      color: var(--emerald-light);
+    }
+    .code-tab[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 8px 0;
+      border-block-end: 2.5px solid var(--emerald);
+    }
+    .copy-btn {
+      flex-shrink: 0;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--ink-2);
+      padding: 5px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+    .code-panel-inner {
+      padding: 20px 24px 22px;
+    }
+    .code-pre {
+      margin: 0;
+      color: #e2e8f0;
+      font-size: 12.8px;
+      line-height: 1.7;
+      overflow-x: auto;
+    }
+    .tok-c { color: #64748b; }
+    .tok-k { color: #7dd3fc; font-weight: 600; }
+    .tok-s { color: #6ee7b7; }
+    .tok-f { color: #fde68a; }
+    .tok-t { color: #c4b5fd; }
+
+    /* AI Ecosystem Banner */
+    .ai-banner {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px;
+      padding: 32px 34px;
+      background:
+        radial-gradient(480px 220px at 88% 12%, rgba(16, 185, 129, 0.2), transparent 72%),
+        radial-gradient(360px 200px at 14% 90%, rgba(56, 189, 248, 0.16), transparent 72%),
+        rgba(13, 18, 30, 0.92);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      border-radius: var(--radius-lg);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 24px 60px -24px rgba(0, 0, 0, 0.75);
+    }
+    .ai-banner-content { max-width: 680px; }
+    .ai-banner-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--emerald-light);
+      margin-bottom: 8px;
+    }
+    .ai-banner h2 {
+      margin: 0 0 8px;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+    .ai-banner p {
+      margin: 0;
+      font-size: 14px;
+      color: var(--ink-2);
+      line-height: 1.68;
+    }
+    .ai-banner-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Package Matrix */
+    .pkg-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .pkg-card {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .pkg-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.34);
+    }
+    .pkg-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pkg-registry {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      text-transform: lowercase;
+    }
+    .pkg-registry.rust {
+      background: rgba(251, 191, 36, 0.12);
+      border-color: rgba(251, 191, 36, 0.3);
+      color: #fcd34d;
+    }
+    .pkg-registry.npm {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.3);
+      color: #6ee7b7;
+    }
+    .pkg-name {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #fff;
+      word-break: break-word;
+    }
+    .pkg-desc {
+      margin: 0;
+      font-size: 12.8px;
+      color: var(--muted);
+      line-height: 1.58;
+    }
+    .pkg-link {
+      margin-top: auto;
+      padding-top: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--cyan);
+    }
+    .pkg-link:hover { text-decoration: underline; }
+
+    /* Footer */
+    footer {
+      margin-top: 18px;
+      padding: 36px 0 54px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .footer-links {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-weight: 500;
+    }
+    .footer-links a:hover { color: var(--ink); }
+    .footer-sibling {
+      color: var(--cyan);
+    }
+
+    @media (max-width: 980px) {
+      .features-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .pkg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stage-split { grid-template-columns: 1fr; }
+      .stage-code-pane { border-right: 0; border-bottom: 1px solid var(--border); }
+      .telemetry-grid { grid-template-columns: repeat(2, 1fr); }
+      .telemetry-item:nth-child(2) { border-right: 0; }
+      .telemetry-item:nth-child(1), .telemetry-item:nth-child(2) { border-bottom: 1px solid var(--border); }
+      .nav-links { display: none; }
+      .menu-toggle { display: inline-flex; }
+    }
+    @media (max-width: 680px) {
+      .container { padding: 0 16px; }
+      .nav-inner { gap: 10px; }
+      .brand { font-size: 14px; min-width: 0; gap: 8px; }
+      .brand-ver { display: none; }
+      .hero-wrap { padding: 48px 0 36px; }
+      section { padding: 52px 0; }
+      .features-grid, .preview-grid, .pkg-grid { grid-template-columns: 1fr; }
+      .stage-url { display: none; }
+      .nav-actions .btn-secondary.nav-gh,
+      .nav-actions .btn-primary { display: none; }
+      .live-iframe-wrap { height: 480px; }
+      .ai-banner { padding: 24px 20px; }
+      .code-panel-inner { padding: 16px; }
+      .telemetry-num { font-size: 22px; }
+      .telemetry-label { font-size: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skipLink">跳转到正文</a>
+
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">C++</span>
+        <span data-i18n="brandName">算心 C++ (SuanxinCPP)</span>
+        <span class="brand-ver">v1.0</span>
+      </a>
+
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#features" data-i18n="navFeatures">核心特性</a>
+        <a href="#preview" data-i18n="navPreview">互动试玩</a>
+        <a href="#quickstart" data-i18n="navStart">快速接入</a>
+        <a href="#ai" data-i18n="navAi">AI 生态</a>
+        <a href="#packages" data-i18n="navPackages">开源矩阵</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" class="btn btn-ghost" id="lang-toggle-btn" aria-label="切换中英文">EN</button>
+        <a class="btn btn-secondary nav-gh" href="https://github.com/suanxin/suanxincpp" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn-primary" href="./playground/?tab=ide" data-i18n="navLaunch">打开演练场 →</a>
+        <button type="button" class="menu-toggle" id="menu-toggle-btn" aria-expanded="false" aria-controls="mobile-drawer" aria-label="展开导航菜单">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="mobile-drawer" id="mobile-drawer" aria-label="移动端导航">
+      <a href="#features" data-i18n="navFeatures">核心特性</a>
+      <a href="#preview" data-i18n="navPreview">互动试玩</a>
+      <a href="#quickstart" data-i18n="navStart">快速接入</a>
+      <a href="#ai" data-i18n="navAi">AI 生态</a>
+      <a href="#packages" data-i18n="navPackages">开源矩阵</a>
+      <a href="./playground/?tab=ide" data-i18n="navLaunch">打开演练场 →</a>
+      <a href="https://github.com/suanxin/suanxincpp" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <div id="top" class="hero-wrap">
+      <div class="hero-aurora" aria-hidden="true"></div>
+      <div class="hero-grid-bg" aria-hidden="true"></div>
+
+      <div class="container hero">
+        <div class="hero-pill">
+          <span class="hero-pill-badge">Apache-2.0</span>
+          <span data-i18n="heroPill">算心 WebC++ 引擎 · 面向信奥 CSP-J/S、少儿编程与交互式讲义</span>
+        </div>
+
+        <h1 data-i18n-html="heroTitle">
+          打开浏览器就能跑的<br><span class="hl">网页 C++ 即时创意引擎</span>
+        </h1>
+
+        <p class="hero-sub" data-i18n="heroSub">
+          纯前端、零后端的网页 C++ 执行、真单步调试与创意可视化引擎。无需安装环境、无需服务端沙箱，一行链接即可进行信奥算法演练、海龟绘图与实时声音交互创作。
+        </p>
+
+        <div class="hero-cta">
+          <a class="btn btn-primary btn-lg" href="./playground/?tab=ide" data-i18n="ctaIde">
+            立即打开在线 IDE
+          </a>
+          <a class="btn btn-accent btn-lg" href="./playground/?tab=showcase" data-i18n="ctaShowcase">
+            逛作品展示厅 →
+          </a>
+          <a class="btn btn-secondary btn-lg" href="./docs/" data-i18n="ctaDocs">
+            查看组件文档
+          </a>
+        </div>
+
+        <!-- Lightweight Hero Preview Stage (Zero Wasm loaded on initial visit) -->
+        <div class="stage-outer">
+          <div class="stage-frame">
+            <div class="stage-chrome">
+              <div class="traffic-lights" aria-hidden="true">
+                <i class="tl-r"></i><i class="tl-y"></i><i class="tl-g"></i>
+              </div>
+              <div class="stage-url">
+                <span class="live-dot" aria-hidden="true"></span>
+                <span>suanxin.github.io/suanxincpp/playground/?tab=ide&amp;example=piano</span>
+              </div>
+              <a class="stage-launch-pill" href="./playground/?tab=ide&amp;example=piano" data-i18n="stageCta">在演练场运行 →</a>
+            </div>
+
+            <div class="stage-split">
+              <div class="stage-code-pane">
+                <div>
+                  <span class="stage-pane-tag" data-i18n="stageLeftTag">42_piano.cpp · 纯 C++ 实时互动帧循环</span>
+                  <pre style="margin-top:12px;"><code><span class="tok-k">#include</span> <span class="tok-s">&lt;creative.h&gt;</span>
+
+<span class="tok-t">int</span> <span class="tok-f">main</span>() {
+    <span class="tok-f">canvas</span>(760, 440);
+    <span class="tok-f">music.tone</span>(<span class="tok-s">"piano"</span>);   <span class="tok-c">// piano | guzheng | bell | chip</span>
+    <span class="tok-f">drawStaticBody</span>();
+}
+
+<span class="tok-t">void</span> <span class="tok-f">update</span>() {             <span class="tok-c">// 40 FPS 鼠标键盘事件循环</span>
+    <span class="tok-k">if</span> (<span class="tok-f">isKey</span>(<span class="tok-s">"a"</span>)) {
+        <span class="tok-f">music.beep</span>(<span class="tok-s">"C4"</span>, 320);
+        <span class="tok-f">highlightKey</span>(0);
+    }
+}</code></pre>
+                </div>
+                <div class="stage-trace-bar" aria-hidden="true">
+                  <span class="trace-chip">✓ Step Trace Ready</span>
+                  <span class="trace-chip cyan">40 FPS Loop</span>
+                  <span class="trace-chip">Web Audio Synth</span>
+                </div>
+              </div>
+
+              <div class="stage-visual-pane">
+                <svg class="hero-piano-svg" viewBox="0 0 420 230" role="img" aria-label="纯 C++ 电子钢琴静态示意">
+                  <rect x="0" y="0" width="420" height="230" fill="#0a0f1c"/>
+                  <rect x="14" y="14" width="392" height="202" rx="14" fill="#131b2e" stroke="#334155" stroke-width="1.5"/>
+                  <text x="28" y="42" fill="#f1f5f9" font-size="14" font-weight="700" font-family="sans-serif">算心电钢 · Suanxin Piano</text>
+                  <rect x="306" y="27" width="84" height="22" rx="6" fill="rgba(16,185,129,0.16)" stroke="rgba(16,185,129,0.45)"/>
+                  <text x="348" y="42" fill="#6ee7b7" font-size="10.5" font-weight="700" text-anchor="middle" font-family="monospace">TONE: PIANO</text>
+                  <rect x="26" y="64" width="368" height="4" rx="2" fill="#10b981"/>
+                  <!-- 10 White Keys -->
+                  <rect x="26" y="68" width="35" height="128" rx="4" fill="#d1fae5" stroke="#10b981" stroke-width="1.5"/>
+                  <rect x="63" y="68" width="35" height="128" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+                  <rect x="100" y="68" width="35" height="128" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+                  <rect x="137" y="68" width="35" height="128" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+                  <rect x="174" y="68" width="35" height="128" rx="4" fill="#bae6fd" stroke="#38bdf8" stroke-width="1.5"/>
+                  <rect x="211" y="68" width="35" height="128" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+                  <rect x="248" y="68" width="35" height="128" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+                  <rect x="285" y="68" width="35" height="128" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+                  <rect x="322" y="68" width="35" height="128" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+                  <rect x="359" y="68" width="35" height="128" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+                  <!-- 7 Black Keys -->
+                  <rect x="50" y="68" width="23" height="78" rx="3" fill="#0f172a" stroke="#334155"/>
+                  <rect x="87" y="68" width="23" height="78" rx="3" fill="#0f172a" stroke="#334155"/>
+                  <rect x="161" y="68" width="23" height="78" rx="3" fill="#0f172a" stroke="#334155"/>
+                  <rect x="198" y="68" width="23" height="78" rx="3" fill="#0f172a" stroke="#334155"/>
+                  <rect x="235" y="68" width="23" height="78" rx="3" fill="#0f172a" stroke="#334155"/>
+                  <rect x="309" y="68" width="23" height="78" rx="3" fill="#0f172a" stroke="#334155"/>
+                  <rect x="346" y="68" width="23" height="78" rx="3" fill="#0f172a" stroke="#334155"/>
+                  <!-- Labels -->
+                  <text x="43.5" y="182" fill="#065f46" font-size="11" font-weight="700" text-anchor="middle" font-family="monospace">A</text>
+                  <text x="191.5" y="182" fill="#0369a1" font-size="11" font-weight="700" text-anchor="middle" font-family="monospace">G</text>
+                </svg>
+                <div class="stage-visual-foot">
+                  <span data-i18n="stageNote">首屏零内核加载，秒开预览；点击即可运行真实代码。</span>
+                  <a href="#preview" data-i18n="stageScroll">向下展开实时试玩 ↓</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Telemetry Metrics Strip -->
+    <div class="telemetry-wrap">
+      <div class="container">
+        <div class="telemetry-grid">
+          <div class="telemetry-item">
+            <div class="telemetry-num">0</div>
+            <div class="telemetry-label" data-i18n="t1">零后端容器 · 纯浏览器端确定性执行</div>
+          </div>
+          <div class="telemetry-item">
+            <div class="telemetry-num">~170 KB</div>
+            <div class="telemetry-label" data-i18n="t2">Brotli 核心体积（Rust + WebAssembly）</div>
+          </div>
+          <div class="telemetry-item">
+            <div class="telemetry-num">42+</div>
+            <div class="telemetry-label" data-i18n="t3">官方精选作品 · 含算法与创意交互</div>
+          </div>
+          <div class="telemetry-item">
+            <div class="telemetry-num">No SAB</div>
+            <div class="telemetry-label" data-i18n="t4">无需 SharedArrayBuffer 也支持真单步与交互输入</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Core Capabilities (6 concise cards) -->
+    <section id="features">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Core Capabilities</div>
+          <h2 data-i18n="featTitle">专为教学与创意打造的六项核心能力</h2>
+          <p data-i18n="featSub">底层微内核与创意绘图、教学组件彻底解耦，既能当独立在线 IDE，也能无缝嵌入任意课程站或文档系统。</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="card spotlight-card feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            </div>
+            <h3 data-i18n="f1t">确定性纯前端 C++ 内核</h3>
+            <p data-i18n="f1d">基于 Rust + WebAssembly 实现词法、语法与虚拟机执行，覆盖指针、引用、结构体、模板、STL 容器与算法，内置越界与死递归熔断保护。</p>
+            <div class="feature-tags">
+              <span class="mini-chip">STL</span>
+              <span class="mini-chip">Pointer/Ref</span>
+              <span class="mini-chip">Template</span>
+            </div>
+          </article>
+
+          <article class="card spotlight-card feature-card">
+            <div class="feature-icon cyan" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v-6M6 20V10M18 20V4"/></svg>
+            </div>
+            <h3 data-i18n="f2t">零配置真单步与交互式输入</h3>
+            <p data-i18n="f2d">完整支持 cin、scanf、getline、getchar 暂停与续跑，实时查看变量快照与调用栈；无 COOP/COEP 响应头环境同样开箱即用。</p>
+            <div class="feature-tags">
+              <span class="mini-chip">Step Trace</span>
+              <span class="mini-chip">cin/scanf</span>
+              <span class="mini-chip">No COEP</span>
+            </div>
+          </article>
+
+          <article class="card spotlight-card feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            </div>
+            <h3 data-i18n="f3t">创意画板、多图层与合成音频</h3>
+            <p data-i18n="f3d">内置高分屏分层画布、海龟绘图与纯前端合成音频，支持 void update() 40 FPS 鼠标键盘事件循环，轻松写出电子钢琴与交互小游戏。</p>
+            <div class="feature-tags">
+              <span class="mini-chip">Turtle</span>
+              <span class="mini-chip">Layers</span>
+              <span class="mini-chip">Audio</span>
+            </div>
+          </article>
+
+          <article class="card spotlight-card feature-card">
+            <div class="feature-icon cyan" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            </div>
+            <h3 data-i18n="f4t">四大教学互动组件</h3>
+            <p data-i18n="f4d">提供 demo（自动演示）、lab（实验探究）、challenge（随堂挑战）与 anim（经典动画）四种模式，内置本地 OJ 级样例比对判题。</p>
+            <div class="feature-tags">
+              <span class="mini-chip">demo</span>
+              <span class="mini-chip">lab</span>
+              <span class="mini-chip">challenge</span>
+              <span class="mini-chip">anim</span>
+            </div>
+          </article>
+
+          <article class="card spotlight-card feature-card">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            </div>
+            <h3 data-i18n="f5t">零 GC 视听心流编辑器插件</h3>
+            <p data-i18n="f5d">独立开源的 @suanxin/cm-power-mode 为 CodeMirror 6 带来机械轴/五声/电子音效与对象池粒子特效，静置时自动降至零开销。</p>
+            <div class="feature-tags">
+              <span class="mini-chip">CM6</span>
+              <span class="mini-chip">Zero-GC</span>
+              <span class="mini-chip">Web Audio</span>
+            </div>
+          </article>
+
+          <article class="card spotlight-card feature-card">
+            <div class="feature-icon cyan" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <h3 data-i18n="f6t">零门槛社区作品投稿</h3>
+            <p data-i18n="f6d">无需会 Git，直接通过 GitHub 表单投稿；CI 自动调用算心 WebC++ 引擎编译试跑验收，维护者审核后即可署名上线展厅。</p>
+            <div class="feature-tags">
+              <span class="mini-chip">Issue Form</span>
+              <span class="mini-chip">Auto CI</span>
+              <span class="mini-chip">Showcase</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lightweight Highlight Previews + On-Demand Embedded Iframe -->
+    <section id="preview" style="padding-top: 24px;">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Interactive Preview</div>
+          <h2 data-i18n="pvTitle">精选高光作品：点开即玩，不拖慢首屏</h2>
+          <p data-i18n="pvSub">四个代表性场景直接展示真实 C++ 源码片段，可一键跳转演练场运行，或在下方按需加载内嵌实时预览。</p>
+        </div>
+
+        <div class="preview-grid">
+          <article class="card spotlight-card example-card">
+            <div class="example-head">
+              <div>
+                <h3 data-i18n="ex1t">纯 C++ 创意电子钢琴</h3>
+                <p data-i18n="ex1d">10 白键 7 黑键、4 种合成音色、鼠键和弦演奏与《小星星》示范曲。</p>
+              </div>
+              <span class="example-badge emerald" data-i18n="ex1tag">创意交互</span>
+            </div>
+            <pre class="example-code"><code>music.tone(<span class="tok-s">"piano"</span>);
+<span class="tok-t">void</span> <span class="tok-f">update</span>() {
+    <span class="tok-k">if</span> (<span class="tok-f">isKey</span>(whiteKey[i]) || <span class="tok-f">isClick</span>())
+        <span class="tok-f">music.beep</span>(whiteNote[i], 320);
+}</code></pre>
+            <div class="example-foot">
+              <span>42_piano.cpp</span>
+              <a class="btn btn-secondary btn-sm" href="./playground/?tab=ide&amp;example=piano" data-i18n="openInIde">在 IDE 中打开 →</a>
+            </div>
+          </article>
+
+          <article class="card spotlight-card example-card">
+            <div class="example-head">
+              <div>
+                <h3 data-i18n="ex2t">汉诺塔递归算法动画</h3>
+                <p data-i18n="ex2d">用递归搬动圆盘并结合 delay(ms) 逐帧绘制三柱迁移过程。</p>
+              </div>
+              <span class="example-badge" data-i18n="ex2tag">算法动画</span>
+            </div>
+            <pre class="example-code"><code><span class="tok-k">for</span> (<span class="tok-t">int</span> i = 0; i &lt; topA; ++i) {
+    <span class="tok-t">int</span> d = towerA[i], w = d * 36 + 24;
+    <span class="tok-f">rect</span>(160 - w / 2, 300 - i * 24, w, 20);
+}
+<span class="tok-f">delay</span>(420);</code></pre>
+            <div class="example-foot">
+              <span>01_hanoi.cpp</span>
+              <a class="btn btn-secondary btn-sm" href="./playground/?tab=ide&amp;example=hanoi" data-i18n="openInIde">在 IDE 中打开 →</a>
+            </div>
+          </article>
+
+          <article class="card spotlight-card example-card">
+            <div class="example-head">
+              <div>
+                <h3 data-i18n="ex3t">圆周率千位弦图</h3>
+                <p data-i18n="ex3d">原生三次贝塞尔曲线 bezier() 勾勒圆周率 1000 位数字扇区连线。</p>
+              </div>
+              <span class="example-badge" data-i18n="ex3tag">数学艺术</span>
+            </div>
+            <pre class="example-code"><code><span class="tok-f">stroke</span>(r, g, b);
+<span class="tok-t">double</span> c1x = cx + rc * <span class="tok-f">cos</span>(rad1);
+<span class="tok-t">double</span> c1y = cy - rc * <span class="tok-f">sin</span>(rad1);
+<span class="tok-f">bezier</span>((<span class="tok-t">int</span>)x1, (<span class="tok-t">int</span>)y1, (<span class="tok-t">int</span>)c1x, (<span class="tok-t">int</span>)c1y,
+       (<span class="tok-t">int</span>)c2x, (<span class="tok-t">int</span>)c2y, (<span class="tok-t">int</span>)x2, (<span class="tok-t">int</span>)y2);</code></pre>
+            <div class="example-foot">
+              <span>04_pi_chord.cpp</span>
+              <a class="btn btn-secondary btn-sm" href="./playground/?tab=ide&amp;example=pi_chord" data-i18n="openInIde">在 IDE 中打开 →</a>
+            </div>
+          </article>
+
+          <article class="card spotlight-card example-card">
+            <div class="example-head">
+              <div>
+                <h3 data-i18n="ex4t">多图层海龟绘图</h3>
+                <p data-i18n="ex4d">背景星空与动态海龟分层渲染，局部 clear() 擦除轨迹不破坏背景。</p>
+              </div>
+              <span class="example-badge emerald" data-i18n="ex4tag">海龟绘图</span>
+            </div>
+            <pre class="example-code"><code><span class="tok-f">layer</span>(1);                  <span class="tok-c">// 静态星空背景层</span>
+<span class="tok-f">background</span>(10, 15, 30);
+<span class="tok-f">fill</span>(253, 224, 71);
+<span class="tok-f">circle</span>(500, 70, 35);        <span class="tok-c">// 明月与草地</span>
+<span class="tok-f">layer</span>(3);                  <span class="tok-c">// 动态海龟绘画层</span></code></pre>
+            <div class="example-foot">
+              <span>12_turtle_layers.cpp</span>
+              <a class="btn btn-secondary btn-sm" href="./playground/?tab=ide&amp;example=turtle_layers" data-i18n="openInIde">在 IDE 中打开 →</a>
+            </div>
+          </article>
+        </div>
+
+        <div class="live-box">
+          <div class="live-box-head">
+            <div class="live-box-title">
+              <div class="traffic-lights" aria-hidden="true">
+                <i class="tl-r"></i><i class="tl-y"></i><i class="tl-g"></i>
+              </div>
+              <span data-i18n="liveTitle">按需内嵌实时试玩</span>
+            </div>
+            <div class="live-mode-group">
+              <button type="button" class="mode-pill is-active" data-preview-mode="ide" data-i18n="modeIde">在线 IDE</button>
+              <button type="button" class="mode-pill" data-preview-mode="showcase" data-i18n="modeShowcase">作品展厅</button>
+              <button type="button" class="mode-pill" data-preview-mode="mobile" data-i18n="modeMobile">手机端视图</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="close-live-btn" hidden data-i18n="liveClose">卸载预览</button>
+            </div>
+          </div>
+
+          <div class="live-placeholder" id="live-placeholder">
+            <h3 data-i18n="livePhTitle">点击后再挂载真实演练场</h3>
+            <p data-i18n="livePhDesc">为保持官网首屏秒开，完整运行环境仅在你主动点击时才通过 iframe 加载。你也可以直接跳转到独立全屏页体验。</p>
+            <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:10px;">
+              <button type="button" class="btn btn-accent btn-lg" id="load-live-btn" data-i18n="liveLoadBtn">加载实时演练场</button>
+              <a class="btn btn-secondary btn-lg" href="./playground/?tab=showcase" target="_blank" rel="noopener" data-i18n="liveBrowseBtn">新标签逛展厅</a>
+            </div>
+          </div>
+
+          <div class="live-iframe-wrap" id="live-iframe-wrap">
+            <iframe id="live-iframe" title="算心 C++ 实时演练场" loading="lazy" allow="autoplay; fullscreen; clipboard-write" allowfullscreen></iframe>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Start Tabs -->
+    <section id="quickstart" style="padding-top: 24px;">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Quick Start</div>
+          <h2 data-i18n="qsTitle">几行代码接入你的站点、讲义或 AI 助手</h2>
+          <p data-i18n="qsSub">所有示例均对应仓库真实导出名与配置格式，支持方向键切换标签与一键复制。</p>
+        </div>
+
+        <div class="code-shell">
+          <div class="code-head">
+            <div class="code-head-left">
+              <div class="traffic-lights" aria-hidden="true">
+                <i class="tl-r"></i><i class="tl-y"></i><i class="tl-g"></i>
+              </div>
+              <div class="code-tabs" role="tablist" aria-label="快速接入代码模式">
+                <button type="button" role="tab" class="code-tab" id="tab-react" aria-selected="true" tabindex="0" data-code-tab="react" data-i18n="tabReact">React 组件 / Hook</button>
+                <button type="button" role="tab" class="code-tab" id="tab-md" aria-selected="false" tabindex="-1" data-code-tab="md" data-i18n="tabMd">Markdown 教学围栏</button>
+                <button type="button" role="tab" class="code-tab" id="tab-ai" aria-selected="false" tabindex="-1" data-code-tab="ai" data-i18n="tabAi">AI Agent / MCP</button>
+              </div>
+            </div>
+            <button type="button" class="copy-btn" id="copy-code-btn" data-i18n="copyBtn">复制代码</button>
+          </div>
+
+          <div role="tabpanel" id="panel-react" aria-labelledby="tab-react" tabindex="0">
+            <div class="code-panel-inner">
+              <pre class="code-pre"><code><span class="tok-k">import</span> { <span class="tok-f">useSuanxinCPPEngine</span> } <span class="tok-k">from</span> <span class="tok-s">'@suanxin/cpp-core'</span>;
+<span class="tok-k">import</span> { <span class="tok-f">SuanxinCPPPlayer</span>, <span class="tok-f">CreativeAudioEngine</span>, <span class="tok-f">sharedAudioEngine</span> } <span class="tok-k">from</span> <span class="tok-s">'@suanxin/cpp-creative'</span>;
+<span class="tok-k">import</span> { <span class="tok-f">SuanxinCPPBlock</span> } <span class="tok-k">from</span> <span class="tok-s">'@suanxin/cpp-helper'</span>;
+
+<span class="tok-c">// 1. 嵌入教学代码块（支持 suanxincpp-demo / lab / challenge / anim）</span>
+<span class="tok-k">export function</span> <span class="tok-f">LessonSnippet</span>({ code }: { code: <span class="tok-t">string</span> }) {
+  <span class="tok-k">return</span> (
+    &lt;<span class="tok-t">SuanxinCPPBlock</span>
+      language=<span class="tok-s">"suanxincpp-lab"</span>
+      meta=<span class="tok-s">'title="冒泡排序互动实验"'</span>
+      code={code}
+    /&gt;
+  );
+}
+
+<span class="tok-c">// 2. 创意播放器（内置创意运行时）与用户点击解锁音频</span>
+<span class="tok-k">export function</span> <span class="tok-f">CreativeDemo</span>({ code }: { code: <span class="tok-t">string</span> }) {
+  <span class="tok-k">return</span> (
+    &lt;&gt;
+      &lt;button onClick={() =&gt; <span class="tok-f">sharedAudioEngine.unlock</span>()}&gt;开启音效&lt;/button&gt;
+      &lt;<span class="tok-t">SuanxinCPPPlayer</span> code={code} autoRun /&gt;
+    &lt;/&gt;
+  );
+}
+
+<span class="tok-c">// 3. 纯算法控制台场景（使用 @suanxin/cpp-core Hook；独立音频可用 new CreativeAudioEngine()）</span>
+<span class="tok-k">export function</span> <span class="tok-f">AlgoRunner</span>({ code }: { code: <span class="tok-t">string</span> }) {
+  <span class="tok-k">const</span> engine = <span class="tok-f">useSuanxinCPPEngine</span>({ initialCode: code });
+  <span class="tok-k">return</span> &lt;button onClick={() =&gt; engine.<span class="tok-f">run</span>()}&gt;运行算法&lt;/button&gt;;
+}</code></pre>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-md" aria-labelledby="tab-md" hidden="until-found">
+            <div class="code-panel-inner">
+              <pre class="code-pre"><code><span class="tok-c"># 四大教学围栏：demo / lab / challenge / anim</span>
+
+```suanxincpp-demo title="冒泡排序逐趟动画" canvas=600x380
+<span class="tok-k">#include</span> <span class="tok-s">&lt;bits/stdc++.h&gt;</span>
+<span class="tok-t">int</span> <span class="tok-f">main</span>() { <span class="tok-c">/* 滚动到视口自动起播演示 */</span> }
+```
+
+```suanxincpp-lab title="指针与引用实验台"
+<span class="tok-t">void</span> <span class="tok-f">swapRef</span>(<span class="tok-t">int</span> &amp;a, <span class="tok-t">int</span> &amp;b) { <span class="tok-t">int</span> t = a; a = b; b = t; }
+```
+
+```suanxincpp-challenge title="随堂挑战：A + B" tests='[{"input":"1 2","expect":"3"},{"input":"10 20","expect":"30"}]'
+<span class="tok-k">#include</span> <span class="tok-s">&lt;iostream&gt;</span>
+<span class="tok-t">int</span> <span class="tok-f">main</span>() { <span class="tok-c">/* 本地 OJ 级输出比对判题 */</span> }
+```
+
+```suanxincpp-anim src="hanoi"
+```</code></pre>
+            </div>
+          </div>
+
+          <div role="tabpanel" id="panel-ai" aria-labelledby="tab-ai" hidden="until-found">
+            <div class="code-panel-inner">
+              <pre class="code-pre"><code><span class="tok-c">// 1. 零依赖本地 MCP 服务（@suanxin/cpp-mcp）配置</span>
+{
+  <span class="tok-s">"mcpServers"</span>: {
+    <span class="tok-s">"suanxincpp"</span>: {
+      <span class="tok-s">"command"</span>: <span class="tok-s">"npx"</span>,
+      <span class="tok-s">"args"</span>: [<span class="tok-s">"-y"</span>, <span class="tok-s">"@suanxin/cpp-mcp"</span>]
+    }
+  }
+}
+
+<span class="tok-c">// 2. 开源 Agent Skill 与站点精简索引</span>
+<span class="tok-c">//    Skill 目录:  skills/suanxincpp/</span>
+<span class="tok-c">//    llms.txt:    https://suanxin.github.io/suanxincpp/llms.txt</span>
+<span class="tok-c">//    提供工具:    check_syntax / run_cpp / trace_cpp / search_reference_and_examples</span></code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI Ecosystem Banner -->
+    <section id="ai" style="padding-top: 12px; padding-bottom: 24px;">
+      <div class="container">
+        <div class="ai-banner">
+          <div class="ai-banner-content">
+            <div class="ai-banner-tag">AI-Native Ecosystem</div>
+            <h2 data-i18n="aiTitle">开箱即用的 AI 编程助手生态</h2>
+            <p data-i18n="aiDesc">内置开源 Skill（skills/suanxincpp）、零依赖本地 MCP 服务（@suanxin/cpp-mcp）与精简索引 llms.txt，让 AI 助手直接查语法、跑验证、追单步变量快照并生成零报错作品。</p>
+          </div>
+          <div class="ai-banner-actions">
+            <a class="btn btn-primary btn-lg" href="./llms.txt" target="_blank" rel="noopener" data-i18n="aiLlms">打开 llms.txt</a>
+            <a class="btn btn-secondary btn-lg" href="https://github.com/suanxin/suanxincpp/tree/main/skills/suanxincpp" target="_blank" rel="noopener" data-i18n="aiSkill">查看 Skill →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Open Source Package Matrix -->
+    <section id="packages">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-eyebrow">Open-Source Matrix</div>
+          <h2 data-i18n="pkgTitle">开源包矩阵（8 个核心模块）</h2>
+          <p data-i18n="pkgSub">Rust 微内核与前端包全部遵循 Apache-2.0 协议，按需选用。</p>
+        </div>
+
+        <div class="pkg-grid">
+          <article class="card spotlight-card pkg-card">
+            <div class="pkg-top"><span class="pkg-registry rust">crates.io</span></div>
+            <div class="pkg-name">suanxincpp-core</div>
+            <p class="pkg-desc" data-i18n="p1d">纯 Rust C++ 子集解释器、语法分析、虚拟机与单步轨迹记录微内核。</p>
+            <a class="pkg-link" href="https://github.com/suanxin/suanxincpp/tree/main/packages/core/crate" target="_blank" rel="noopener">packages/core/crate →</a>
+          </article>
+
+          <article class="card spotlight-card pkg-card">
+            <div class="pkg-top"><span class="pkg-registry rust">crates.io</span></div>
+            <div class="pkg-name">suanxincpp-creative</div>
+            <p class="pkg-desc" data-i18n="p2d">基于 VmExtension 的创意扩展：海龟绘图、几何图元、多图层与音频指令。</p>
+            <a class="pkg-link" href="https://github.com/suanxin/suanxincpp/tree/main/packages/creative/crate" target="_blank" rel="noopener">packages/creative/crate →</a>
+          </article>
+
+          <article class="card spotlight-card pkg-card">
+            <div class="pkg-top"><span class="pkg-registry npm">npm</span></div>
+            <div class="pkg-name">@suanxin/cpp-core</div>
+            <p class="pkg-desc" data-i18n="p3d">浏览器 Worker 运行时驱动、预热器、全局槽位治理与 useSuanxinCPPEngine。</p>
+            <a class="pkg-link" href="https://github.com/suanxin/suanxincpp/tree/main/packages/core" target="_blank" rel="noopener">packages/core →</a>
+          </article>
+
+          <article class="card spotlight-card pkg-card">
+            <div class="pkg-top"><span class="pkg-registry npm">npm</span></div>
+            <div class="pkg-name">@suanxin/cpp-creative</div>
+            <p class="pkg-desc" data-i18n="p4d">高分屏分层画布渲染器、合成音频引擎与 SuanxinCPPPlayer 播放器。</p>
+            <a class="pkg-link" href="https://github.com/suanxin/suanxincpp/tree/main/packages/creative" target="_blank" rel="noopener">packages/creative →</a>
+          </article>
+
+          <article class="card spotlight-card pkg-card">
+            <div class="pkg-top"><span class="pkg-registry npm">npm</span></div>
+            <div class="pkg-name">@suanxin/cpp-helper</div>
+            <p class="pkg-desc" data-i18n="p5d">四大教学互动组件套件（Block / Lab / Challenge / PlayerStage）与本地判题。</p>
+            <a class="pkg-link" href="https://github.com/suanxin/suanxincpp/tree/main/packages/helper" target="_blank" rel="noopener">packages/helper →</a>
+          </article>
+
+          <article class="card spotlight-card pkg-card">
+            <div class="pkg-top"><span class="pkg-registry npm">npm</span></div>
+            <div class="pkg-name">@suanxin/cpp-examples</div>
+            <p class="pkg-desc" data-i18n="p6d">42+ 官方精选算法与创意作品库，支持社区投稿目录自动扫描按需加载。</p>
+            <a class="pkg-link" href="https://github.com/suanxin/suanxincpp/tree/main/packages/examples" target="_blank" rel="noopener">packages/examples →</a>
+          </article>
+
+          <article class="card spotlight-card pkg-card">
+            <div class="pkg-top"><span class="pkg-registry npm">npm</span></div>
+            <div class="pkg-name">@suanxin/cm-power-mode</div>
+            <p class="pkg-desc" data-i18n="p7d">零 GC CodeMirror 6 编辑器视听心流扩展：粒子特效、连击 HUD 与合成音效。</p>
+            <a class="pkg-link" href="https://github.com/suanxin/suanxincpp/tree/main/packages/cm-power-mode" target="_blank" rel="noopener">packages/cm-power-mode →</a>
+          </article>
+
+          <article class="card spotlight-card pkg-card">
+            <div class="pkg-top"><span class="pkg-registry npm">npm</span></div>
+            <div class="pkg-name">@suanxin/cpp-mcp</div>
+            <p class="pkg-desc" data-i18n="p8d">零依赖本地 MCP 服务，提供语法检查、运行验证、单步追踪与示例检索。</p>
+            <a class="pkg-link" href="https://github.com/suanxin/suanxincpp/tree/main/mcp" target="_blank" rel="noopener">mcp →</a>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div><strong style="color:#e2e8f0;">SuanxinCPP（算心 C++）</strong> · Apache-2.0 License</div>
+      <div class="footer-links">
+        <a href="./playground/?tab=ide" data-i18n="footIde">在线 IDE</a>
+        <a href="./docs/" data-i18n="footDocs">组件文档</a>
+        <a href="./llms.txt" target="_blank" rel="noopener">llms.txt</a>
+        <a href="https://github.com/suanxin/suanxincpp/issues/new?template=submit_project.yml" target="_blank" rel="noopener" data-i18n="footSubmit">投稿作品</a>
+        <a href="https://github.com/suanxin/suanxincpp" target="_blank" rel="noopener">GitHub</a>
+        <a class="footer-sibling" href="https://suanxinink-web.pages.dev/" target="_blank" rel="noopener" data-i18n="footSibling">算心墨迹 Web ↗</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const COPY_TEXT = {
+        react: `import { useSuanxinCPPEngine } from '@suanxin/cpp-core';
+import { SuanxinCPPPlayer, CreativeAudioEngine, sharedAudioEngine } from '@suanxin/cpp-creative';
+import { SuanxinCPPBlock } from '@suanxin/cpp-helper';
+
+// 1. 嵌入教学代码块（支持 suanxincpp-demo / lab / challenge / anim）
+export function LessonSnippet({ code }: { code: string }) {
+  return (
+    <SuanxinCPPBlock
+      language="suanxincpp-lab"
+      meta='title="冒泡排序互动实验"'
+      code={code}
+    />
+  );
+}
+
+// 2. 创意播放器（内置创意运行时）与用户点击解锁音频
+export function CreativeDemo({ code }: { code: string }) {
+  return (
+    <>
+      <button onClick={() => sharedAudioEngine.unlock()}>开启音效</button>
+      <SuanxinCPPPlayer code={code} autoRun />
+    </>
+  );
+}
+
+// 3. 纯算法控制台场景（使用 @suanxin/cpp-core Hook；独立音频可用 new CreativeAudioEngine()）
+export function AlgoRunner({ code }: { code: string }) {
+  const engine = useSuanxinCPPEngine({ initialCode: code });
+  return <button onClick={() => engine.run()}>运行算法</button>;
+}`,
+        md: `# 四大教学围栏：demo / lab / challenge / anim
+
+\`\`\`suanxincpp-demo title="冒泡排序逐趟动画" canvas=600x380
+#include <bits/stdc++.h>
+int main() { /* 滚动到视口自动起播演示 */ }
+\`\`\`
+
+\`\`\`suanxincpp-lab title="指针与引用实验台"
+void swapRef(int &a, int &b) { int t = a; a = b; b = t; }
+\`\`\`
+
+\`\`\`suanxincpp-challenge title="随堂挑战：A + B" tests='[{"input":"1 2","expect":"3"},{"input":"10 20","expect":"30"}]'
+#include <iostream>
+int main() { /* 本地 OJ 级输出比对判题 */ }
+\`\`\`
+
+\`\`\`suanxincpp-anim src="hanoi"
+\`\`\``,
+        ai: `{
+  "mcpServers": {
+    "suanxincpp": {
+      "command": "npx",
+      "args": ["-y", "@suanxin/cpp-mcp"]
+    }
+  }
+}`
+      };
+
+      const I18N = {
+        zh: {
+          pageTitle: '算心 C++ (SuanxinCPP) — 网页 C++ 即时创意引擎',
+          skipLink: '跳转到正文',
+          brandName: '算心 C++ (SuanxinCPP)',
+          navFeatures: '核心特性',
+          navPreview: '互动试玩',
+          navStart: '快速接入',
+          navAi: 'AI 生态',
+          navPackages: '开源矩阵',
+          navLaunch: '打开演练场 →',
+          heroPill: '算心 WebC++ 引擎 · 面向信奥 CSP-J/S、少儿编程与交互式讲义',
+          heroTitle: '打开浏览器就能跑的<br><span class="hl">网页 C++ 即时创意引擎</span>',
+          heroSub: '纯前端、零后端的网页 C++ 执行、真单步调试与创意可视化引擎。无需安装环境、无需服务端沙箱，一行链接即可进行信奥算法演练、海龟绘图与实时声音交互创作。',
+          ctaIde: '立即打开在线 IDE',
+          ctaShowcase: '逛作品展示厅 →',
+          ctaDocs: '查看组件文档',
+          stageCta: '在演练场运行 →',
+          stageLeftTag: '42_piano.cpp · 纯 C++ 实时互动帧循环',
+          stageNote: '首屏零内核加载，秒开预览；点击即可运行真实代码。',
+          stageScroll: '向下展开实时试玩 ↓',
+          t1: '零后端容器 · 纯浏览器端确定性执行',
+          t2: 'Brotli 核心体积（Rust + WebAssembly）',
+          t3: '官方精选作品 · 含算法与创意交互',
+          t4: '无需 SharedArrayBuffer 也支持真单步与交互输入',
+          featTitle: '专为教学与创意打造的六项核心能力',
+          featSub: '底层微内核与创意绘图、教学组件彻底解耦，既能当独立在线 IDE，也能无缝嵌入任意课程站或文档系统。',
+          f1t: '确定性纯前端 C++ 内核',
+          f1d: '基于 Rust + WebAssembly 实现词法、语法与虚拟机执行，覆盖指针、引用、结构体、模板、STL 容器与算法，内置越界与死递归熔断保护。',
+          f2t: '零配置真单步与交互式输入',
+          f2d: '完整支持 cin、scanf、getline、getchar 暂停与续跑，实时查看变量快照与调用栈；无 COOP/COEP 响应头环境同样开箱即用。',
+          f3t: '创意画板、多图层与合成音频',
+          f3d: '内置高分屏分层画布、海龟绘图与纯前端合成音频，支持 void update() 40 FPS 鼠标键盘事件循环，轻松写出电子钢琴与交互小游戏。',
+          f4t: '四大教学互动组件',
+          f4d: '提供 demo（自动演示）、lab（实验探究）、challenge（随堂挑战）与 anim（经典动画）四种模式，内置本地 OJ 级样例比对判题。',
+          f5t: '零 GC 视听心流编辑器插件',
+          f5d: '独立开源的 @suanxin/cm-power-mode 为 CodeMirror 6 带来机械轴/五声/电子音效与对象池粒子特效，静置时自动降至零开销。',
+          f6t: '零门槛社区作品投稿',
+          f6d: '无需会 Git，直接通过 GitHub 表单投稿；CI 自动调用算心 WebC++ 引擎编译试跑验收，维护者审核后即可署名上线展厅。',
+          pvTitle: '精选高光作品：点开即玩，不拖慢首屏',
+          pvSub: '四个代表性场景直接展示真实 C++ 源码片段，可一键跳转演练场运行，或在下方按需加载内嵌实时预览。',
+          ex1t: '纯 C++ 创意电子钢琴', ex1d: '10 白键 7 黑键、4 种合成音色、鼠键和弦演奏与《小星星》示范曲。', ex1tag: '创意交互',
+          ex2t: '汉诺塔递归算法动画', ex2d: '用递归搬动圆盘并结合 delay(ms) 逐帧绘制三柱迁移过程。', ex2tag: '算法动画',
+          ex3t: '圆周率千位弦图', ex3d: '原生三次贝塞尔曲线 bezier() 勾勒圆周率 1000 位数字扇区连线。', ex3tag: '数学艺术',
+          ex4t: '多图层海龟绘图', ex4d: '背景星空与动态海龟分层渲染，局部 clear() 擦除轨迹不破坏背景。', ex4tag: '海龟绘图',
+          openInIde: '在 IDE 中打开 →',
+          liveTitle: '按需内嵌实时试玩',
+          modeIde: '在线 IDE',
+          modeShowcase: '作品展厅',
+          modeMobile: '手机端视图',
+          liveClose: '卸载预览',
+          livePhTitle: '点击后再挂载真实演练场',
+          livePhDesc: '为保持官网首屏秒开，完整运行环境仅在你主动点击时才通过 iframe 加载。你也可以直接跳转到独立全屏页体验。',
+          liveLoadBtn: '加载实时演练场',
+          liveBrowseBtn: '新标签逛展厅',
+          qsTitle: '几行代码接入你的站点、讲义或 AI 助手',
+          qsSub: '所有示例均对应仓库真实导出名与配置格式，支持方向键切换标签与一键复制。',
+          tabReact: 'React 组件 / Hook',
+          tabMd: 'Markdown 教学围栏',
+          tabAi: 'AI Agent / MCP',
+          copyBtn: '复制代码',
+          copiedBtn: '已复制 ✓',
+          aiTitle: '开箱即用的 AI 编程助手生态',
+          aiDesc: '内置开源 Skill（skills/suanxincpp）、零依赖本地 MCP 服务（@suanxin/cpp-mcp）与精简索引 llms.txt，让 AI 助手直接查语法、跑验证、追单步变量快照并生成零报错作品。',
+          aiLlms: '打开 llms.txt',
+          aiSkill: '查看 Skill →',
+          pkgTitle: '开源包矩阵（8 个核心模块）',
+          pkgSub: 'Rust 微内核与前端包全部遵循 Apache-2.0 协议，按需选用。',
+          p1d: '纯 Rust C++ 子集解释器、语法分析、虚拟机与单步轨迹记录微内核。',
+          p2d: '基于 VmExtension 的创意扩展：海龟绘图、几何图元、多图层与音频指令。',
+          p3d: '浏览器 Worker 运行时驱动、预热器、全局槽位治理与 useSuanxinCPPEngine。',
+          p4d: '高分屏分层画布渲染器、合成音频引擎与 SuanxinCPPPlayer 播放器。',
+          p5d: '四大教学互动组件套件（Block / Lab / Challenge / PlayerStage）与本地判题。',
+          p6d: '42+ 官方精选算法与创意作品库，支持社区投稿目录自动扫描按需加载。',
+          p7d: '零 GC CodeMirror 6 编辑器视听心流扩展：粒子特效、连击 HUD 与合成音效。',
+          p8d: '零依赖本地 MCP 服务，提供语法检查、运行验证、单步追踪与示例检索。',
+          footIde: '在线 IDE',
+          footDocs: '组件文档',
+          footSubmit: '投稿作品',
+          footSibling: '算心墨迹 Web ↗'
+        },
+        en: {
+          pageTitle: 'SuanxinCPP — Pure-Frontend Web C++ Creative Engine',
+          skipLink: 'Skip to content',
+          brandName: 'SuanxinCPP',
+          navFeatures: 'Features',
+          navPreview: 'Live Preview',
+          navStart: 'Quick Start',
+          navAi: 'AI Ecosystem',
+          navPackages: 'Packages',
+          navLaunch: 'Open Playground →',
+          heroPill: 'Suanxin WebC++ Engine · Built for CSP-J/S, Kids Coding & Interactive Lectures',
+          heroTitle: 'A Pure-Frontend<br><span class="hl">Web C++ Creative Engine</span>',
+          heroSub: 'Zero-backend browser C++ execution, true single-step debugging, and creative visualization. No local toolchain, no server sandbox — open a link for algorithms, Turtle graphics, and live audio coding.',
+          ctaIde: 'Open Online IDE',
+          ctaShowcase: 'Browse Showcase →',
+          ctaDocs: 'Component Docs',
+          stageCta: 'Run in Playground →',
+          stageLeftTag: '42_piano.cpp · Pure C++ Interactive Frame Loop',
+          stageNote: 'Zero runtime fetched on first paint — click to run real C++.',
+          stageScroll: 'Try live embed below ↓',
+          t1: 'Zero Backend Containers · Deterministic Client Execution',
+          t2: 'Brotli Core Size (Rust + WebAssembly)',
+          t3: 'Curated Official Examples · Algorithms & Creative',
+          t4: 'True Stepping & Stdin Even Without SharedArrayBuffer',
+          featTitle: 'Six Core Capabilities for Teaching & Creative Coding',
+          featSub: 'A decoupled micro-kernel, creative renderer, and interactive teaching suite — use as a standalone Web IDE or embed inside any course site.',
+          f1t: 'Deterministic Client-Side C++ Core',
+          f1d: 'Rust + WebAssembly lexer, parser, and VM supporting pointers, references, structs, templates, STL containers/algorithms, bounds checks, and recursion circuit breaking.',
+          f2t: 'Zero-Config Stepping & Interactive Input',
+          f2d: 'Pause and resume cin, scanf, getline, and getchar with live variable snapshots and call stacks — works even without COOP/COEP headers.',
+          f3t: 'Canvas, Layers, Turtle & Synth Audio',
+          f3d: 'Retina multi-layer 2D canvas, Turtle graphics, and procedural Web Audio with a 40 FPS void update() mouse/keyboard loop for apps like a C++ piano.',
+          f4t: 'Four Interactive Teaching Modes',
+          f4d: 'Ship demo (auto-play), lab (full sandbox), challenge (in-class quiz), and anim (preset loops) with built-in local OJ output grading.',
+          f5t: 'Zero-GC Typing Flow Plugin',
+          f5d: 'Standalone @suanxin/cm-power-mode adds mechanical/pentatonic/synth audio and pooled particles to CodeMirror 6, dropping to zero overhead when idle.',
+          f6t: 'No-Git Community Submissions',
+          f6d: 'Submit via a GitHub issue form with zero Git required. CI runs your code inside the Suanxin WebC++ engine before maintainer review and publishing.',
+          pvTitle: 'Highlight Projects: Instant Links, Fast First Paint',
+          pvSub: 'Four real C++ excerpts you can launch directly in the Playground, or load the live embedded frame below on demand.',
+          ex1t: 'Interactive C++ Piano', ex1d: '10 white + 7 black keys, 4 synth tones, chord play, and auto-play demo song.', ex1tag: 'Creative',
+          ex2t: 'Tower of Hanoi Animation', ex2d: 'Recursive disk transfers drawn step by step with delay(ms).', ex2tag: 'Algorithm',
+          ex3t: 'Pi 1,000-Digit Chord Diagram', ex3d: 'Hardware-accelerated cubic bezier() chords connecting 10 digit sectors.', ex3tag: 'Math Art',
+          ex4t: 'Multi-Layer Turtle Graphics', ex4d: 'Static starry background and dynamic turtle trails with isolated clear().', ex4tag: 'Turtle',
+          openInIde: 'Open in IDE →',
+          liveTitle: 'On-Demand Embedded Playground',
+          modeIde: 'Online IDE',
+          modeShowcase: 'Showcase',
+          modeMobile: 'Mobile View',
+          liveClose: 'Unload',
+          livePhTitle: 'Click to Mount the Live Playground',
+          livePhDesc: 'To keep first paint instant, the full runtime only loads inside this iframe when you ask for it — or open the full-page view.',
+          liveLoadBtn: 'Load Live Playground',
+          liveBrowseBtn: 'Open Showcase',
+          qsTitle: 'Drop Into Your Site, Docs, or AI Agent',
+          qsSub: 'Every snippet matches real repository exports and configs. Use arrow keys to switch tabs and copy in one click.',
+          tabReact: 'React / Hook',
+          tabMd: 'Markdown Fences',
+          tabAi: 'AI Agent / MCP',
+          copyBtn: 'Copy Code',
+          copiedBtn: 'Copied ✓',
+          aiTitle: 'First-Class AI Coding Agent Ecosystem',
+          aiDesc: 'Ships with an open-source Agent Skill (skills/suanxincpp), zero-dependency local MCP server (@suanxin/cpp-mcp), and concise llms.txt index so agents can lint, run, and step-trace code.',
+          aiLlms: 'Open llms.txt',
+          aiSkill: 'View Skill →',
+          pkgTitle: 'Open-Source Package Matrix (8 Modules)',
+          pkgSub: 'Both Rust crates and frontend packages are Apache-2.0 licensed.',
+          p1d: 'Pure Rust C++ subset interpreter, VM, and step-trace recorder micro-kernel.',
+          p2d: 'VmExtension crate for Turtle graphics, 2D primitives, layers, and audio.',
+          p3d: 'Browser Worker runtime driver, warmup helper, run-slot governance, and useSuanxinCPPEngine.',
+          p4d: 'Retina multi-layer Canvas 2D renderer, audio synth engine, and SuanxinCPPPlayer.',
+          p5d: 'Four interactive teaching blocks (Block / Lab / Challenge / PlayerStage) and local judge.',
+          p6d: '42+ curated algorithm & creative C++ examples with auto-glob community submissions.',
+          p7d: 'Zero-GC CodeMirror 6 particles, combo HUD, and procedural Web Audio extension.',
+          p8d: 'Zero-dependency stdio MCP server for syntax check, run, trace, and example lookup.',
+          footIde: 'Online IDE',
+          footDocs: 'Docs',
+          footSubmit: 'Submit Work',
+          footSibling: 'Suanxin Ink Web ↗'
+        }
+      };
+
+      let lang = 'zh';
+      let activeTab = 'react';
+      let previewMode = 'ide';
+      let liveLoaded = false;
+
+      const langBtn = document.getElementById('lang-toggle-btn');
+      const menuBtn = document.getElementById('menu-toggle-btn');
+      const mobileDrawer = document.getElementById('mobile-drawer');
+      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+      const panels = {
+        react: document.getElementById('panel-react'),
+        md: document.getElementById('panel-md'),
+        ai: document.getElementById('panel-ai')
+      };
+      const copyBtn = document.getElementById('copy-code-btn');
+      const modePills = Array.from(document.querySelectorAll('[data-preview-mode]'));
+      const placeholder = document.getElementById('live-placeholder');
+      const iframeWrap = document.getElementById('live-iframe-wrap');
+      const iframe = document.getElementById('live-iframe');
+      const loadBtn = document.getElementById('load-live-btn');
+      const closeBtn = document.getElementById('close-live-btn');
+
+      // Spotlight hover effect on cards
+      document.querySelectorAll('.spotlight-card').forEach((card) => {
+        card.addEventListener('pointermove', (e) => {
+          const r = card.getBoundingClientRect();
+          card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+          card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+        });
+      });
+
+      // Mobile drawer
+      menuBtn.addEventListener('click', () => {
+        const open = mobileDrawer.classList.toggle('is-open');
+        menuBtn.setAttribute('aria-expanded', String(open));
+      });
+      mobileDrawer.querySelectorAll('a').forEach((a) => {
+        a.addEventListener('click', () => {
+          mobileDrawer.classList.remove('is-open');
+          menuBtn.setAttribute('aria-expanded', 'false');
+        });
+      });
+
+      // Language toggle
+      function applyLang() {
+        const dict = I18N[lang];
+        document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+        if (dict.pageTitle) document.title = dict.pageTitle;
+        langBtn.textContent = lang === 'zh' ? 'EN' : '中文';
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (dict[key]) el.textContent = dict[key];
+        });
+        document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+          const key = el.getAttribute('data-i18n-html');
+          if (dict[key]) el.innerHTML = dict[key];
+        });
+      }
+      langBtn.addEventListener('click', () => {
+        lang = lang === 'zh' ? 'en' : 'zh';
+        applyLang();
+      });
+
+      // Accessible Tabs (keyboard + find-in-page beforematch)
+      function selectTab(nextKey, focusTab) {
+        activeTab = nextKey;
+        tabs.forEach((tab) => {
+          const isActive = tab.dataset.codeTab === nextKey;
+          tab.setAttribute('aria-selected', String(isActive));
+          tab.tabIndex = isActive ? 0 : -1;
+          if (isActive && focusTab) {
+            tab.focus();
+            tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          }
+        });
+        Object.entries(panels).forEach(([key, panel]) => {
+          if (key === nextKey) {
+            panel.removeAttribute('hidden');
+            panel.tabIndex = 0;
+          } else {
+            panel.setAttribute('hidden', 'until-found');
+            panel.removeAttribute('tabindex');
+          }
+        });
+      }
+
+      tabs.forEach((tab, idx) => {
+        tab.addEventListener('click', () => selectTab(tab.dataset.codeTab, false));
+        tab.addEventListener('keydown', (e) => {
+          let nextIdx = null;
+          if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+          else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+          else if (e.key === 'Home') nextIdx = 0;
+          else if (e.key === 'End') nextIdx = tabs.length - 1;
+          if (nextIdx !== null) {
+            e.preventDefault();
+            selectTab(tabs[nextIdx].dataset.codeTab, true);
+          }
+        });
+      });
+
+      Object.entries(panels).forEach(([key, panel]) => {
+        panel.addEventListener('beforematch', () => selectTab(key, false));
+      });
+
+      // Copy code button with fallback
+      async function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            return;
+          } catch {}
+        }
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await copyText(COPY_TEXT[activeTab]);
+          copyBtn.textContent = I18N[lang].copiedBtn;
+          setTimeout(() => {
+            copyBtn.textContent = I18N[lang].copyBtn;
+          }, 1500);
+        } catch {}
+      });
+
+      // On-demand iframe loader
+      function updateLiveSrc() {
+        const src = './playground/?tab=' + previewMode;
+        if (iframe.getAttribute('src') !== src) {
+          iframe.setAttribute('src', src);
+        }
+      }
+
+      function mountLive() {
+        liveLoaded = true;
+        updateLiveSrc();
+        placeholder.hidden = true;
+        iframeWrap.classList.add('is-open');
+        closeBtn.hidden = false;
+      }
+
+      function unmountLive() {
+        liveLoaded = false;
+        iframe.setAttribute('src', 'about:blank');
+        iframeWrap.classList.remove('is-open');
+        placeholder.hidden = false;
+        closeBtn.hidden = true;
+      }
+
+      modePills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          previewMode = pill.dataset.previewMode;
+          modePills.forEach((p) => p.classList.toggle('is-active', p === pill));
+          if (liveLoaded) updateLiveSrc();
+        });
+      });
+
+      loadBtn.addEventListener('click', mountLive);
+      closeBtn.addEventListener('click', unmountLive);
+
+      applyLang();
+    })();
+  </script>
+</body>
+</html>

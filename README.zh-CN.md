@@ -32,9 +32,11 @@ suanxincpp/
 │   ├── cm-power-mode/            # @suanxin/cm-power-mode: 零 GC CodeMirror 6 视听心流扩展
 │   └── examples/                 # @suanxin/cpp-examples: 40+ 精选信奥算法与创意图形范例库
 ├── apps/
-│   ├── playground/               # 独立可部署的在线实验台工具站 (Web IDE)
-│   └── docs/                     # 组件库在线使用手册与交互演练场
+│   ├── site/                     # 零依赖纯静态对外官网首页 (部署于 /)
+│   ├── playground/               # 独立可部署的在线实验台工具站 (部署于 /playground/)
+│   └── docs/                     # 组件库在线使用手册与交互演练场 (部署于 /docs/)
 └── scripts/
+    ├── assemble_pages.mjs        # 组装 GitHub Pages 产物到 _site/
     ├── build_wasm.mjs            # Rust 编译为 Wasm、-Oz wasm-opt 瘦身与 .br/.gz 预压缩
     └── build_all.mjs             # 涵盖 Rust/Wasm 与前端全包的统一构建管线
 ```
@@ -86,7 +88,7 @@ pnpm run dev:docs
   * 输出目录：`apps/playground/dist`（或 `apps/docs/dist`）
   * 两个应用已内置 `public/_headers`，自动配置 `Cross-Origin-Opener-Policy: same-origin` 与 `Cross-Origin-Embedder-Policy: require-corp`。
 * **GitHub Pages**：
-  * 仓库内已配置 [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml)，开启 Pages（Source 选择 GitHub Actions）即可自动将 Playground 部署至根路径、Docs 部署至 `/docs/`。
+  * 仓库内已配置 [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml)，开启 Pages（Source 选择 GitHub Actions）即可自动将官网首页部署至根路径 `/`、演练场部署至 `/playground/`、Docs 部署至 `/docs/`，并保留 `/llms.txt`。
 
 ---
 

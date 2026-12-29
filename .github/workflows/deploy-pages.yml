@@ -46,12 +46,8 @@ jobs:
       - name: Build all packages and apps
         run: pnpm run build
 
-      - name: Assemble GitHub Pages artifact (Playground at /, Docs at /docs/)
-        run: |
-          mkdir -p _site/docs
-          cp -r apps/playground/dist/* _site/
-          cp -r apps/docs/dist/* _site/docs/
-          touch _site/.nojekyll
+      - name: Assemble GitHub Pages artifact (Home at /, Playground at /playground/, Docs at /docs/, /llms.txt)
+        run: node scripts/assemble_pages.mjs
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
